@@ -147,7 +147,7 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
   const startNew = async () => {
     try {
       const id = await connectWorkspace(project.id)
-      if (id) updateWindow(project.id, { sessionId: id })
+      if (id) updateWindow(project.id, { sessionId: id, sessionLabel: t('project.newSession') })
     } catch (error) {
       console.error('[mission-control] connectWorkspace failed', error)
     }
@@ -190,6 +190,11 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
           )}
         </span>
         <span className="mc-win__tools">
+          {project.id !== UNGROUPED_ID ? (
+            <button type="button" className="mc-icon-btn" title={t('cockpit.newSession')} aria-label={t('cockpit.newSession')} onClick={startNew}>
+              <Icon name="plus" size={15} />
+            </button>
+          ) : null}
           {sessionId ? (
             <button type="button" className="mc-icon-btn" title={t('cockpit.openFull')} aria-label={t('cockpit.openFull')} onClick={() => openSession(sessionId)}>
               <Icon name="arrowUpRight" size={15} />
