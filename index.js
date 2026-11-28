@@ -1,5 +1,116 @@
-// Host half of dsh-mission-control. All behaviour lives in the Web client half
-// (dist/client.js); the Host only needs a mountable entry for the bundle row.
-export const name = 'dsh-mission-control'
+// Host half of dsh-mission-control.
+// Registers one authenticated route inside Connection's /api fence so cockpit
+// windows can read and switch the Git branch of a session's working directory.
+// Only owner Peers reach exact routes; Host/Origin checks and the browser
+// cookie are enforced by Connection before this handler runs.
+import { execFile } from 'node:child_process'
+import { stat } from 'node:fs/promises'
+import { isAbsolute } from 'node:path'
 
-export function apply() {}
+export const inject = ['connection']
+
+const GIT_ROUTE = '/api/mission-control.git'
+const TIMEOUT_MS = 15000
+const MAX_BRANCHES = 200
+
+function git(cwd, args, signal) {
+  return new Promise((resolve) => {
+    execFile(
+      'git',
+      args,
+      {
+        cwd,
+        signal,
+        timeout: TIMEOUT_MS,
+        maxBuffer: 4 * 1024 * 1024,
+        env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '0' },
+        windowsHide: true,
+      },
+      (error, stdout, stderr) => {
+        resolve({ ok: !error, code: error?.code ?? 0, stdout: String(stdout), stderr: String(stderr || error?.message || '') })
+      },
+    )
+  })
+}
+
+async function validDirectory(cwd) {
+  if (typeof cwd !== 'string' || !isAbsolute(cwd)) return false
+  try {
+    return (await stat(cwd)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+async function readStatus(cwd, signal) {
+  const top = await git(cwd, ['rev-parse', '--show-toplevel'], signal)
+  if (!top.ok) return { repo: false }
+  const root = top.stdout.trim()
+  const [current, refs, status, head] = await Promise.all([
+    git(cwd, ['branch', '--show-current'], signal),
+    git(cwd, ['for-each-ref', '--sort=-committerdate', `--count=${MAX_BRANCHES}`, '--format=%(refname:short)%09%(committerdate:unix)', 'refs/heads'], signal),
+    git(cwd, ['status', '--porcelain', '--untracked-files=normal'], signal),
+    git(cwd, ['rev-parse', '--short', 'HEAD'], signal),
+  ])
+  const branches = refs.stdout
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [branch, ts] = line.split('\t')
+      return { name: branch, committedAt: Number(ts) * 1000 || 0 }
+    })
+  return {
+    repo: true,
+    root,
+    branch: current.stdout.trim() || null,
+    head: head.ok ? head.stdout.trim() : null,
+    dirty: status.ok ? status.stdout.split('\n').filter(Boolean).length : 0,
+    branches,
+  }
+}
+
+async function validBranchName(cwd, branch, signal) {
+  if (typeof branch !== 'string' || branch.length === 0 || branch.length > 250 || branch.startsWith('-')) return false
+  return (await git(cwd, ['check-ref-format', '--branch', branch], signal)).ok
+}
+
+function json(value, status = 200) {
+  return Response.json(value, { status, headers: { 'cache-control': 'no-store' } })
+}
+
+async function handle(request) {
+  let body
+  try {
+    body = await request.json()
+  } catch {
+    return json({ ok: false, error: 'invalid-json' }, 400)
+  }
+  const { op, cwd, branch, create } = body ?? {}
+  if (!(await validDirectory(cwd))) return json({ ok: false, error: 'invalid-cwd' }, 400)
+  const signal = request.signal
+  if (op === 'status') return json({ ok: true, ...(await readStatus(cwd, signal)) })
+  if (op === 'switch') {
+    if (!(await validBranchName(cwd, branch, signal))) return json({ ok: false, error: 'invalid-branch' }, 400)
+    const args = create ? ['switch', '-c', branch] : ['switch', branch]
+    const result = await git(cwd, args, signal)
+    if (!result.ok) {
+      const message = result.stderr.trim().split('\n').filter((l) => !l.startsWith('hint:')).slice(0, 6).join('\n')
+      return json({ ok: false, error: 'git-failed', message, ...(await readStatus(cwd, signal)) })
+    }
+    return json({ ok: true, ...(await readStatus(cwd, signal)) })
+  }
+  return json({ ok: false, error: 'unknown-op' }, 400)
+}
+
+export function apply(ctx) {
+  ctx.effect(
+    () =>
+      ctx.connection.fetch.register({
+        path: GIT_ROUTE,
+        methods: ['POST'],
+        requestBody: 'buffered',
+        fetch: (request) => handle(request).catch((error) => json({ ok: false, error: 'internal', message: String(error?.message ?? error) }, 500)),
+      }),
+    'mission-control: git route',
+  )
+}

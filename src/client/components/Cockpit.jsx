@@ -4,6 +4,7 @@ import { STATUSES, UNGROUPED_ID } from '../model.js'
 import { canvasSize, clampGeom, closeWindow, focusWindow, GAP, MIN_H, MIN_W, openWindow, restoreWindow, tileWindows, updateWindow } from '../cockpit.js'
 import { connectWorkspace, openSession, useRetainedSession } from '../runtime.js'
 import { cockpitStore, usePersisted } from '../storage.js'
+import { BranchPicker } from './BranchPicker.jsx'
 import { EmptyState, Select, StatusDot } from './common.jsx'
 import { Icon } from './icons.jsx'
 
@@ -167,11 +168,11 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
       <header
         className="mc-win__head"
         onPointerDown={(e) => {
-          if (e.target.closest('button, select, a, input')) return
+          if (e.target.closest('button, select, a, input, .mc-branch')) return
           beginGesture(e, 'move')
         }}
         onDoubleClick={(e) => {
-          if (!e.target.closest('button, select')) toggleMax()
+          if (!e.target.closest('button, select, .mc-branch')) toggleMax()
         }}
       >
         <StatusDot status={status} />
@@ -189,6 +190,7 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
             <span className="mc-muted mc-ellipsis">{t('cockpit.noSession')}</span>
           )}
         </span>
+        <BranchPicker cwd={current?.cwd || project.path || undefined} busy={status === 'running'} />
         <span className="mc-win__tools">
           {project.id !== UNGROUPED_ID ? (
             <button type="button" className="mc-icon-btn" title={t('cockpit.newSession')} aria-label={t('cockpit.newSession')} onClick={startNew}>

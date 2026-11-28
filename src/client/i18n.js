@@ -116,6 +116,19 @@ const zh = {
   'cockpit.minimapHint': '点击定位窗口',
   'cockpit.notOpen': '未打开',
   'cockpit.openAll': '打开所有活跃项目',
+  'git.branch': '当前分支',
+  'git.switch': '切换分支',
+  'git.search': '搜索或输入新分支名',
+  'git.create': '新建并切换到 “{name}”',
+  'git.none': '没有匹配的分支',
+  'git.switching': '切换中…',
+  'git.dirty': '{count} 个未提交改动',
+  'git.dirtyNote': '有 {count} 个未提交改动，切换时会一并带到目标分支；冲突时 Git 会拒绝切换。',
+  'git.busy': 'Agent 正在运行，切换分支可能打断它正在进行的修改。',
+  'git.error.invalid-branch': '分支名不合法',
+  'git.error.invalid-cwd': '找不到该会话的工作目录',
+  'git.error.unavailable': '宿主未加载分支服务，请重启 DSH 后再试',
+  'git.error.network': '无法连接到宿主',
 }
 
 const en = {
@@ -232,6 +245,19 @@ const en = {
   'cockpit.minimapHint': 'Click to focus a window',
   'cockpit.notOpen': 'Not open',
   'cockpit.openAll': 'Open all active projects',
+  'git.branch': 'Current branch',
+  'git.switch': 'Switch branch',
+  'git.search': 'Search or type a new branch name',
+  'git.create': 'Create and switch to “{name}”',
+  'git.none': 'No matching branch',
+  'git.switching': 'Switching…',
+  'git.dirty': '{count} uncommitted changes',
+  'git.dirtyNote': '{count} uncommitted changes will carry over to the target branch; Git refuses the switch if they conflict.',
+  'git.busy': 'The agent is running; switching branches may disrupt the edits it is making.',
+  'git.error.invalid-branch': 'Invalid branch name',
+  'git.error.invalid-cwd': 'This session’s working directory was not found',
+  'git.error.unavailable': 'The Host has not loaded the branch service yet; restart DSH and try again',
+  'git.error.network': 'Cannot reach the Host',
 }
 
 export const dictionaries = { zh, en }
