@@ -3,13 +3,12 @@ import css from '../styles.css'
 import { fallbackTranslate, I18n } from '../i18n.js'
 import { STATUSES, useModel, useNow, UNGROUPED_ID } from '../model.js'
 import { openWindow } from '../cockpit.js'
-import { openSession, startSession } from '../runtime.js'
+import { openPreview, openSession, startSession } from '../runtime.js'
 import { cockpitStore, presenceStore, uiStore, usePersisted } from '../storage.js'
 import { Board } from './Board.jsx'
 import { Cockpit } from './Cockpit.jsx'
 import { ProjectDetail } from './Detail.jsx'
 import { Icon } from './icons.jsx'
-import { PreviewPane } from './Preview.jsx'
 import { RecapBanner, Rail } from './Shell.jsx'
 
 function useTranslator(t) {
@@ -29,7 +28,7 @@ function useTranslator(t) {
   )
 }
 
-function Toolbar({ view, setView, query, setQuery, filter, setFilter, model, previewOpen, togglePreview, recap }) {
+function Toolbar({ view, setView, query, setQuery, filter, setFilter, model, recap }) {
   const t = React.useContext(I18n)
   const searchRef = React.useRef(null)
   React.useEffect(() => {
@@ -91,10 +90,6 @@ function Toolbar({ view, setView, query, setQuery, filter, setFilter, model, pre
           </button>
         ))}
       </div>
-      <span className="mc-toolbar__spacer" />
-      <button type="button" className="mc-icon-btn" aria-pressed={previewOpen} title={t('preview.toggle')} aria-label={t('preview.toggle')} onClick={togglePreview}>
-        <Icon name="preview" size={16} />
-      </button>
     </div>
   )
 }
@@ -109,22 +104,11 @@ export function MissionControlPage(props) {
   const view = ui.view === 'cockpit' ? 'cockpit' : 'board'
   const filter = ui.filter === 'changed' && !recap ? 'all' : ui.filter
   const selectedProject = model.projects.find((p) => p.id === ui.project) ?? null
-  const previewOpen = ui.preview?.[view] ?? view === 'board'
   const focusedWindowProject = usePersisted(cockpitStore, (s) => {
     let best = null
     for (const [id, w] of Object.entries(s.windows)) if (best === null || w.z > best.z) best = { id, z: w.z }
     return best?.id ?? null
   })
-  const [previewProject, setPreviewProject] = React.useState(null)
-  const autoPreviewProject = view === 'cockpit' ? focusedWindowProject : selectedProject?.id
-  React.useEffect(() => {
-    if (autoPreviewProject) setPreviewProject(autoPreviewProject)
-  }, [autoPreviewProject])
-  const effectivePreviewProject =
-    previewProject && model.projects.some((p) => p.id === previewProject)
-      ? previewProject
-      : autoPreviewProject ?? model.projects.find((p) => p.id !== UNGROUPED_ID)?.id ?? null
-
   const byAgentId = model.byAgentId
   const actions = React.useMemo(
     () => ({
@@ -139,6 +123,7 @@ export function MissionControlPage(props) {
         uiStore.patch({ view: 'cockpit' })
       },
       openFull: (agent) => openSession(agent.id),
+      preview: (agent) => openPreview(agent.id),
       selectProject: (id) => uiStore.patch({ project: id }),
       pop: (project, agent) => {
         openWindow(project.id, agent?.id)
@@ -157,7 +142,6 @@ export function MissionControlPage(props) {
   const onRailSelect = (id) => {
     if (view === 'cockpit' && id !== null) {
       openWindow(id)
-      setPreviewProject(id)
       return
     }
     uiStore.patch({ project: id })
@@ -201,21 +185,11 @@ export function MissionControlPage(props) {
             filter={filter}
             setFilter={(f) => uiStore.patch({ filter: f })}
             model={model}
-            previewOpen={previewOpen}
-            togglePreview={() => uiStore.patch((u) => ({ preview: { ...u.preview, [view]: !previewOpen } }))}
             recap={recap}
           />
           <RecapBanner model={model} recap={recap} filter={filter} setFilter={(f) => uiStore.patch({ filter: f })} />
           <div className="mc-stage">{stage}</div>
         </main>
-        {previewOpen ? (
-          <PreviewPane
-            model={model}
-            projectId={effectivePreviewProject}
-            setProjectId={setPreviewProject}
-            onClose={() => uiStore.patch((u) => ({ preview: { ...u.preview, [view]: false } }))}
-          />
-        ) : null}
       </div>
     </I18n.Provider>
   )

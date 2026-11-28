@@ -58,8 +58,6 @@ export function usePersisted(store, selector = (v) => v) {
 export const uiStore = createPersisted('ui', {
   view: 'board',
   railCollapsed: false,
-  preview: { board: true, cockpit: false },
-  previewWidth: 420,
   filter: 'all',
   project: null,
   showArchived: false,
@@ -68,10 +66,7 @@ export const uiStore = createPersisted('ui', {
 /** windows: { [projectId]: { x, y, w, h, z, max, sessionId } } ; order of closed ones is not kept. */
 export const cockpitStore = createPersisted('cockpit', { windows: {}, z: 1 })
 
-/** previews: { [projectId]: { urls: string[], active: number } } */
-export const previewStore = createPersisted('previews', {})
-
 /** presence.lastSeen: last instant the page was visible; recap: { since, at } | null */
 export const presenceStore = createPersisted('presence', { lastSeen: 0, recap: null })
 
-export const allStores = [uiStore, cockpitStore, previewStore, presenceStore]
+export const allStores = [uiStore, cockpitStore, presenceStore]

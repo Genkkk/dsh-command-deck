@@ -2,7 +2,7 @@ import React from 'react'
 import { useT } from '../i18n.js'
 import { STATUSES, UNGROUPED_ID } from '../model.js'
 import { canvasSize, clampGeom, closeWindow, focusWindow, GAP, MIN_H, MIN_W, openWindow, restoreWindow, tileWindows, updateWindow } from '../cockpit.js'
-import { connectWorkspace, openSession, useRetainedSession } from '../runtime.js'
+import { connectWorkspace, openPreview, openSession, useRetainedSession } from '../runtime.js'
 import { cockpitStore, usePersisted } from '../storage.js'
 import { BranchPicker } from './BranchPicker.jsx'
 import { EmptyState, Select, StatusDot } from './common.jsx'
@@ -195,6 +195,11 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
           {project.id !== UNGROUPED_ID ? (
             <button type="button" className="mc-icon-btn" title={t('cockpit.newSession')} aria-label={t('cockpit.newSession')} onClick={startNew}>
               <Icon name="plus" size={15} />
+            </button>
+          ) : null}
+          {sessionId ? (
+            <button type="button" className="mc-icon-btn" title={t('cockpit.preview')} aria-label={t('cockpit.preview')} onClick={() => openPreview(sessionId)}>
+              <Icon name="preview" size={15} />
             </button>
           ) : null}
           {sessionId ? (

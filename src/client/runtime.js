@@ -9,7 +9,7 @@ function service(name) {
   const ctx = runtime.ctx
   if (ctx === undefined) return undefined
   try {
-    return ctx[name] ?? ctx.get?.(name)
+    return ctx.get?.(name) ?? ctx[name]
   } catch {
     return undefined
   }
@@ -26,6 +26,43 @@ export function openSession(sessionId) {
   } catch (error) {
     console.error('[mission-control] openSession failed', error)
   }
+}
+
+/**
+ * Show a session in the normal view with Harness's own right sidebar expanded
+ * (web pages, files, documents, terminal). The sidebar only renders beside the
+ * conversation view, so this hands off to it; 指挥台 keeps its layout.
+ */
+export function openPreview(sessionId) {
+  const sidebar = service('sidebarRight')
+  openSession(sessionId)
+  if (sidebar === undefined) return
+  const expand = () => {
+    try {
+      if (!sidebar.isExpanded()) sidebar.toggleExpanded()
+    } catch (error) {
+      console.error('[mission-control] expand right sidebar failed', error)
+    }
+  }
+  const mounted = sidebar.mounted
+  if (mounted?.getSnapshot?.() === sessionId) {
+    window.requestAnimationFrame(expand)
+    return
+  }
+  let done = false
+  let unsubscribe = () => {}
+  const finish = () => {
+    if (done) return
+    done = true
+    unsubscribe()
+    window.clearTimeout(timer)
+  }
+  const timer = window.setTimeout(finish, 5000)
+  unsubscribe = mounted?.subscribe?.(() => {
+    if (mounted.getSnapshot() !== sessionId) return
+    finish()
+    window.requestAnimationFrame(expand)
+  }) ?? (() => {})
 }
 
 /** Start or resume the blank session of a workspace in the main view. */
