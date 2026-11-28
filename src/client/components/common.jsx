@@ -25,8 +25,8 @@ export function StatusDot({ status }) {
 export function agentMeta(t, agent, now) {
   if (agent.status === 'needs') return pendingLabel(t, agent.pending)
   if (agent.status === 'running') {
-    if (agent.children.length > 0 && agent.childRunning > 0) {
-      return t('meta.subagentsRunning', { running: agent.childRunning, count: agent.children.length })
+    if (agent.childRunning > 0) {
+      return t('meta.subagentsRunning', { running: agent.childRunning, count: Math.max(agent.children.length, agent.childRunning) })
     }
     return t('meta.running')
   }

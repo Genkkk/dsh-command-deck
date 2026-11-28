@@ -1,5 +1,6 @@
 import React from 'react'
 import { presenceStore, usePersisted } from './storage.js'
+import { useActivity } from './activity.js'
 
 export const STATUSES = ['needs', 'running', 'unread', 'idle']
 const RANK = { needs: 0, running: 1, unread: 2, idle: 3 }
@@ -20,14 +21,15 @@ export function isSubagent(summary) {
   return summary?.origin === 'subagent' || (summary?.parentId !== undefined && summary?.parentId !== null)
 }
 
-function childEntries(summary, byId, statusMap) {
+function childEntries(summary, byId, statusMap, activity) {
   const catalog = summary?.projectionValues?.subagentCatalog
   if (!Array.isArray(catalog)) return { children: [], running: 0 }
   let running = 0
   const children = catalog.map((entry) => {
     const childSummary = byId[entry.id]
     const childStatus = statusMap?.get?.(entry.id)
-    const status = statusOf(childSummary, childStatus)
+    let status = statusOf(childSummary, childStatus)
+    if (status !== 'needs' && (activity?.runningIds.has(entry.id) || (activity?.descendants.get(entry.id) ?? 0) > 0)) status = 'running'
     if (status === 'running') running += 1
     return {
       id: entry.id,
@@ -42,8 +44,12 @@ function childEntries(summary, byId, statusMap) {
 
 function agentOf(id, summary, statusMap, byId, ctx) {
   const st = statusMap?.get?.(id)
-  const status = statusOf(summary, st)
-  const { children, running } = childEntries(summary, byId, statusMap)
+  let status = statusOf(summary, st)
+  const { children, running } = childEntries(summary, byId, statusMap, ctx.activity)
+  // The parent's own turn may have ended while delegated work (e.g. an external
+  // Claude Code run) is still going: that is still work in progress.
+  const background = ctx.activity?.descendants.get(id) ?? 0
+  if (status !== 'needs' && background > 0) status = 'running'
   const goal = summary.projectionValues?.goal
   return {
     id,
@@ -57,7 +63,8 @@ function agentOf(id, summary, statusMap, byId, ctx) {
     changed: ctx.since > 0 && (summary.updatedAt || 0) > ctx.since,
     goal: goal?.goal?.objective ?? goal?.goal?.text ?? undefined,
     children,
-    childRunning: running,
+    childRunning: Math.max(running, background),
+    background,
   }
 }
 
@@ -76,12 +83,13 @@ function basename(path) {
 }
 
 /** Derive the project → agent table from the Host workspace and session catalogs. */
-export function buildModel(workspaces, list, statusMap, since, ungroupedLabel) {
+export function buildModel(workspaces, list, statusMap, since, ungroupedLabel, activity) {
   const byId = list?.byId ?? {}
   const ctx = {
     archived: new Set(workspaces?.archivedSessionIds ?? []),
     pinned: new Set(workspaces?.pinnedSessionIds ?? []),
     since: since ?? 0,
+    activity,
   }
   const claimed = new Set()
   const projects = []
@@ -141,9 +149,10 @@ export function useModel(props, ungroupedLabel) {
   const list = props.useSessions(identity)
   const statusMap = props.useSessionStatus(identity)
   const since = usePersisted(presenceStore, (p) => p.recap?.since ?? 0)
+  const activity = useActivity()
   return React.useMemo(
-    () => buildModel(workspaces, list, statusMap, since, ungroupedLabel),
-    [workspaces, list, statusMap, since, ungroupedLabel],
+    () => buildModel(workspaces, list, statusMap, since, ungroupedLabel, activity),
+    [workspaces, list, statusMap, since, ungroupedLabel, activity],
   )
 }
 

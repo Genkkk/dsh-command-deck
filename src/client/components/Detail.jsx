@@ -2,6 +2,7 @@ import React from 'react'
 import { useT } from '../i18n.js'
 import { matchesFilter, matchesQuery, pendingLabel, relativeTime } from '../model.js'
 import { refreshProjections } from '../runtime.js'
+import { useActivity } from '../activity.js'
 import { shortPath } from './Board.jsx'
 import { EmptyState, StatusDot } from './common.jsx'
 import { Icon } from './icons.jsx'
@@ -96,15 +97,17 @@ function TreeNode({ node, project, useSessions, statusOfChild, actions, depth })
 export function SubagentTree({ agent, project, useSessions, useSessionStatus, actions }) {
   const statusMap = useSessionStatus((v) => v)
   const byId = useSessions((l) => l.byId)
+  const activity = useActivity()
   const statusOfChild = React.useCallback(
     (id, fallback) => {
       const st = statusMap?.get?.(id)
       if (st?.pendingInteraction) return 'needs'
       if (st?.running ?? byId?.[id]?.running) return 'running'
+      if (activity.runningIds.has(id) || (activity.descendants.get(id) ?? 0) > 0) return 'running'
       if (st?.completionUnread) return 'unread'
       return fallback === 'running' ? 'idle' : fallback
     },
-    [statusMap, byId],
+    [statusMap, byId, activity],
   )
   return (
     <ul className="mc-tree">
