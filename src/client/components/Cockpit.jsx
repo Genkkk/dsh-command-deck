@@ -2,9 +2,10 @@ import React from 'react'
 import { useT } from '../i18n.js'
 import { STATUSES, UNGROUPED_ID } from '../model.js'
 import { canvasSize, clampGeom, closeWindow, focusWindow, GAP, MIN_H, MIN_W, openWindow, restoreWindow, tileWindows, updateWindow } from '../cockpit.js'
-import { connectWorkspace, openPreview, openSession, useRetainedSession } from '../runtime.js'
+import { connectWorkspace, openSession, useRetainedSession } from '../runtime.js'
 import { cockpitStore, usePersisted } from '../storage.js'
 import { BranchPicker } from './BranchPicker.jsx'
+import { PreviewDrawer } from './PreviewDrawer.jsx'
 import { EmptyState, Select, StatusDot } from './common.jsx'
 import { Icon } from './icons.jsx'
 
@@ -63,6 +64,10 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
   const t = useT()
   const [live, setLive] = React.useState(null)
   const [animate, setAnimate] = React.useState(false)
+  const [drawerRatio, setDrawerRatio] = React.useState(null)
+  const bodyRef = React.useRef(null)
+  const drawer = { open: false, tab: 'web', ratio: 0.45, ...(win.drawer ?? {}) }
+  const setDrawer = (patch) => updateWindow(project.id, { drawer: { ...drawer, ...patch } })
   const agents = project.agents
   const sessionId = win.sessionId ?? agents[0]?.id
   const extra = sessionId && !agents.some((a) => a.id === sessionId)
@@ -145,6 +150,44 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
     updateWindow(project.id, { max: !win.max })
   }
 
+  const toggleDrawer = () => {
+    if (drawer.open) return setDrawer({ open: false })
+    const patch = { drawer: { ...drawer, open: true } }
+    if (!win.max && geom.w < 760) {
+      const w = Math.min(bounds.width, geom.w + 420)
+      patch.w = w
+      patch.x = Math.max(0, Math.min(geom.x, bounds.width - w))
+      flash()
+    }
+    updateWindow(project.id, patch)
+  }
+
+  const beginDrawerResize = (event) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    const rect = bodyRef.current.getBoundingClientRect()
+    const target = event.currentTarget
+    target.setPointerCapture?.(event.pointerId)
+    setInteracting('resize')
+    let ratio = drawer.ratio
+    const onMove = (e) => {
+      ratio = Math.max(0.22, Math.min(0.78, (rect.right - e.clientX) / rect.width))
+      setDrawerRatio(ratio)
+    }
+    const onUp = () => {
+      target.removeEventListener('pointermove', onMove)
+      target.removeEventListener('pointerup', onUp)
+      target.removeEventListener('pointercancel', onUp)
+      setInteracting(null)
+      setDrawerRatio(null)
+      setDrawer({ ratio })
+    }
+    target.addEventListener('pointermove', onMove)
+    target.addEventListener('pointerup', onUp)
+    target.addEventListener('pointercancel', onUp)
+  }
+
   const startNew = async () => {
     try {
       const id = await connectWorkspace(project.id)
@@ -197,11 +240,9 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
               <Icon name="plus" size={15} />
             </button>
           ) : null}
-          {sessionId ? (
-            <button type="button" className="mc-icon-btn" title={t('cockpit.preview')} aria-label={t('cockpit.preview')} onClick={() => openPreview(sessionId)}>
-              <Icon name="preview" size={15} />
-            </button>
-          ) : null}
+          <button type="button" className="mc-icon-btn" aria-pressed={drawer.open} title={t('preview.toggle')} aria-label={t('preview.toggle')} onClick={toggleDrawer}>
+            <Icon name="preview" size={15} />
+          </button>
           {sessionId ? (
             <button type="button" className="mc-icon-btn" title={t('cockpit.openFull')} aria-label={t('cockpit.openFull')} onClick={() => openSession(sessionId)}>
               <Icon name="arrowUpRight" size={15} />
@@ -215,7 +256,8 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
           </button>
         </span>
       </header>
-      <div className="mc-win__body">
+      <div className="mc-win__body" ref={bodyRef}>
+        <div className="mc-win__main">
         {sessionId ? (
           <WindowBody sessionId={sessionId} kit={kit} />
         ) : (
@@ -226,6 +268,20 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
             ) : null}
           </div>
         )}
+        </div>
+        {drawer.open ? (
+          <div className="mc-win__drawer" style={{ width: `${(drawerRatio ?? drawer.ratio) * 100}%` }}>
+            <PreviewDrawer
+              projectId={project.id}
+              sessionId={sessionId}
+              state={drawer}
+              onChange={setDrawer}
+              renderFactorySlot={kit.renderFactorySlot}
+              dragging={drawerRatio !== null}
+              onResizeStart={beginDrawerResize}
+            />
+          </div>
+        ) : null}
       </div>
       {HANDLES.map((dir) => (
         <span key={dir} className="mc-handle" data-dir={dir} onPointerDown={(e) => beginGesture(e, dir)} />

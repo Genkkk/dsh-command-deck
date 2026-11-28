@@ -123,7 +123,13 @@ export function MissionControlPage(props) {
         uiStore.patch({ view: 'cockpit' })
       },
       openFull: (agent) => openSession(agent.id),
-      preview: (agent) => openPreview(agent.id),
+      // Preview stays in the cockpit: open the window with its preview drawer.
+      preview: (agent, project) => {
+        const owner = project ?? byAgentId.get(agent.id)?.project
+        if (!owner) return openPreview(agent.id)
+        openWindow(owner.id, agent.id, agent.title, { drawerOpen: true })
+        uiStore.patch({ view: 'cockpit' })
+      },
       selectProject: (id) => uiStore.patch({ project: id }),
       pop: (project, agent) => {
         openWindow(project.id, agent?.id)
@@ -135,8 +141,8 @@ export function MissionControlPage(props) {
   )
 
   const kit = React.useMemo(
-    () => ({ SessionProvider: props.SessionProvider, renderSlot: props.renderSlot }),
-    [props.SessionProvider, props.renderSlot],
+    () => ({ SessionProvider: props.SessionProvider, renderSlot: props.renderSlot, renderFactorySlot: props.renderFactorySlot }),
+    [props.SessionProvider, props.renderSlot, props.renderFactorySlot],
   )
 
   const onRailSelect = (id) => {

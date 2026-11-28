@@ -175,7 +175,7 @@ export function AgentCard({ agent, project, now, props, actions }) {
         <button type="button" className="mc-btn" onClick={() => actions.open(agent, project)}>
           <Icon name="cockpit" size={14} />{t('card.cockpit')}
         </button>
-        <button type="button" className="mc-btn" onClick={() => actions.preview(agent)} title={t('cockpit.preview')}>
+        <button type="button" className="mc-btn" onClick={() => actions.preview(agent, project)} title={t('preview.toggle')}>
           <Icon name="preview" size={14} />{t('card.preview')}
         </button>
         <button type="button" className="mc-btn" onClick={() => actions.openFull(agent)}>

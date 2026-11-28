@@ -10,7 +10,7 @@ A DeepSeek Harness Web GUI plugin for running many projects at once: see what ev
 - **Project detail** — one card per active agent (goal, current todo, latest request/reply, progress); idle sessions collapsed, archived hidden by default; subagents as an indented tree with connector lines, loaded lazily on expand.
 - **Cockpit** — a floating window per project with the real conversation embedded. Drag, resize from eight directions, edge-snap, double-click to maximize, undoable close (⌘Z); layout persists across reloads. A minimap strip shows every window's position and status. Each window shows the Git branch of its session's working directory and can switch to or create a branch.
 - **Catch-up recap** — after more than 30 minutes away, a banner counts what changed, marks changed sessions, and offers one-click acknowledgement.
-- **Preview** — the Preview button on cockpit windows and agent cards opens that session in the main view with Harness's native right sidebar expanded (web pages, files, documents, terminal); the mission-control layout is kept for when you come back.
+- **Preview** — every cockpit window can open a preview drawer without leaving the cockpit: *Web* keeps several addresses per project; *Files* browses the session's working directory with Harness's native file tree and shows text and images inline. Documents, PDF and Office files hand off to the native right sidebar.
 
 UI state lives in `localStorage` under `dsh-mission-control:v1:`.
 

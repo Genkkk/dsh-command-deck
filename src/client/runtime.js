@@ -5,7 +5,7 @@ export const runtime = { ctx: undefined, panelId: 'mission-control' }
 
 export const RETAIN_SOURCE = 'missionControl'
 
-function service(name) {
+export function service(name) {
   const ctx = runtime.ctx
   if (ctx === undefined) return undefined
   try {
@@ -33,13 +33,14 @@ export function openSession(sessionId) {
  * (web pages, files, documents, terminal). The sidebar only renders beside the
  * conversation view, so this hands off to it; 指挥台 keeps its layout.
  */
-export function openPreview(sessionId) {
+export function openPreview(sessionId, resourceAddress) {
   const sidebar = service('sidebarRight')
   openSession(sessionId)
   if (sidebar === undefined) return
   const expand = () => {
     try {
-      if (!sidebar.isExpanded()) sidebar.toggleExpanded()
+      if (resourceAddress) sidebar.openResource(resourceAddress)
+      else if (!sidebar.isExpanded()) sidebar.toggleExpanded()
     } catch (error) {
       console.error('[mission-control] expand right sidebar failed', error)
     }
