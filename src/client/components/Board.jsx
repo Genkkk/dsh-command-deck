@@ -1,6 +1,7 @@
 import React from 'react'
 import { useT } from '../i18n.js'
 import { matchesFilter, matchesQuery, relativeTime, STATUSES } from '../model.js'
+import { uiStore, usePersisted } from '../storage.js'
 import { AgentChip, EmptyState, Heat, StatusDot, useElementWidth } from './common.jsx'
 import { Icon } from './icons.jsx'
 
@@ -85,12 +86,12 @@ export function shortPath(path) {
   return home ? `~${path.slice(home[0].length)}` : path
 }
 
-function Matrix({ rows, totals, now, actions }) {
+function Matrix({ rows, totals, now, actions, head = true }) {
   const t = useT()
   return (
     <div className="mc-matrix" role="table">
-      <div className="mc-matrix__head" role="columnheader">{t('col.project')}</div>
-      {STATUSES.map((s) => (
+      {head ? <div className="mc-matrix__head" role="columnheader">{t('col.project')}</div> : null}
+      {head && STATUSES.map((s) => (
         <div key={s} className="mc-matrix__head" role="columnheader" data-status={s} data-hot={s === 'needs' && totals.needs > 0 ? '' : undefined}>
           <StatusDot status={s} />
           {t(`col.${s}`)}
@@ -155,15 +156,38 @@ export function Board({ model, query, filter, now, actions }) {
     return out
   }, [rows])
 
+  const fold = !query && filter === 'all'
+  const activeRows = fold ? rows.filter((r) => !r.project.dormant) : rows
+  const dormantRows = fold ? rows.filter((r) => r.project.dormant) : []
+  const dormantOpen = usePersisted(uiStore, (u) => u.dormantOpen)
+  const narrow = width > 0 && width < NARROW
+  const renderRows = (list, head) =>
+    narrow ? <Cards rows={list} now={now} actions={actions} /> : <Matrix rows={list} totals={totals} now={now} actions={actions} head={head} />
+
   let content
   if (model.projects.length === 0) {
     content = <EmptyState icon="folder" title={t('empty.noProjects.title')} body={t('empty.noProjects.body')} />
   } else if (rows.length === 0) {
     content = <EmptyState icon="search" title={query ? t('empty.noMatch', { query }) : t('empty.filter')} />
-  } else if (width > 0 && width < NARROW) {
-    content = <Cards rows={rows} now={now} actions={actions} />
   } else {
-    content = <Matrix rows={rows} totals={totals} now={now} actions={actions} />
+    content = (
+      <>
+        {activeRows.length > 0 ? renderRows(activeRows, true) : null}
+        {dormantRows.length > 0 ? (
+          <section className="mc-dormant" data-open={dormantOpen ? '' : undefined}>
+            <button type="button" className="mc-dormant__bar" aria-expanded={dormantOpen} onClick={() => uiStore.patch({ dormantOpen: !dormantOpen })}>
+              <Icon name="chevronDown" size={14} />
+              <span className="mc-dormant__title">{t('dormant.title', { count: dormantRows.length })}</span>
+              {!dormantOpen ? (
+                <span className="mc-dormant__names mc-ellipsis">{dormantRows.map((r) => r.project.title).join(' · ')}</span>
+              ) : null}
+              <span className="mc-dormant__hint">{dormantOpen ? t('dormant.collapse') : t('dormant.expand')}</span>
+            </button>
+            {dormantOpen ? <div className="mc-dormant__body">{renderRows(dormantRows, activeRows.length === 0)}</div> : null}
+          </section>
+        ) : null}
+      </>
+    )
   }
   return (
     <div ref={ref} className="mc-board mc-scroll">

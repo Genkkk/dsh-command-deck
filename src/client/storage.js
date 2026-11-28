@@ -61,6 +61,7 @@ export const uiStore = createPersisted('ui', {
   filter: 'all',
   project: null,
   showArchived: false,
+  dormantOpen: false,
 })
 
 /** windows: { [projectId]: { x, y, w, h, z, max, sessionId } } ; order of closed ones is not kept. */

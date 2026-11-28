@@ -1,13 +1,16 @@
 import React from 'react'
 import { useT } from '../i18n.js'
 import { duration, relativeTime } from '../model.js'
-import { presenceStore, uiStore } from '../storage.js'
+import { presenceStore, uiStore, usePersisted } from '../storage.js'
 import { projectStatus } from './Cockpit.jsx'
 import { StatusDot } from './common.jsx'
 import { Icon } from './icons.jsx'
 
 export function Rail({ model, selected, onSelect, collapsed, now }) {
   const t = useT()
+  const dormantOpen = usePersisted(uiStore, (u) => u.dormantOpen)
+  const awake = model.projects.filter((p) => !p.dormant || p.id === selected)
+  const dormant = model.projects.filter((p) => p.dormant && p.id !== selected)
   const toggle = () => uiStore.patch((u) => ({ railCollapsed: !u.railCollapsed }))
   if (collapsed) {
     return (
@@ -18,7 +21,7 @@ export function Rail({ model, selected, onSelect, collapsed, now }) {
           </button>
         </div>
         <div className="mc-rail__mini mc-scroll">
-          {model.projects.map((p) => (
+          {(dormantOpen ? model.projects : awake).map((p) => (
             <button
               key={p.id}
               type="button"
@@ -35,6 +38,22 @@ export function Rail({ model, selected, onSelect, collapsed, now }) {
       </nav>
     )
   }
+  const renderItems = (list) => (
+    <>
+        {list.map((p) => (
+            <button key={p.id} type="button" className="mc-rail__item" aria-current={selected === p.id} onClick={() => onSelect(p.id)} title={p.path || p.title}>
+              {p.changed > 0 ? <span className="mc-rail__changed" /> : null}
+              <span className="mc-rail__name mc-ellipsis">{p.title}</span>
+              <Pips counts={p.counts} />
+              <span className="mc-rail__sub">
+                <span className="mc-ellipsis">
+                  {p.agents.length > 0 ? relativeTime(t, p.lastActivity, now) : '—'}
+                </span>
+              </span>
+            </button>
+          ))}
+      </>
+  )
   return (
     <nav className="mc-rail" aria-label={t('rail.title')}>
       <div className="mc-rail__head">
@@ -48,18 +67,16 @@ export function Rail({ model, selected, onSelect, collapsed, now }) {
           <span className="mc-rail__name">{t('rail.all')}</span>
           <Pips counts={model.totals} />
         </button>
-        {model.projects.map((p) => (
-          <button key={p.id} type="button" className="mc-rail__item" aria-current={selected === p.id} onClick={() => onSelect(p.id)} title={p.path || p.title}>
-            {p.changed > 0 ? <span className="mc-rail__changed" /> : null}
-            <span className="mc-rail__name mc-ellipsis">{p.title}</span>
-            <Pips counts={p.counts} />
-            <span className="mc-rail__sub">
-              <span className="mc-ellipsis">
-                {p.agents.length > 0 ? relativeTime(t, p.lastActivity, now) : '—'}
-              </span>
-            </span>
-          </button>
-        ))}
+        {renderItems(awake)}
+        {dormant.length > 0 ? (
+          <>
+            <button type="button" className="mc-rail__group" aria-expanded={dormantOpen} onClick={() => uiStore.patch({ dormantOpen: !dormantOpen })}>
+              <Icon name="chevronDown" size={12} />
+              {t('dormant.rail', { count: dormant.length })}
+            </button>
+            {dormantOpen ? renderItems(dormant) : null}
+          </>
+        ) : null}
       </div>
     </nav>
   )

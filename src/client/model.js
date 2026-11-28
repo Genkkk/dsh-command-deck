@@ -4,6 +4,8 @@ import { presenceStore, usePersisted } from './storage.js'
 export const STATUSES = ['needs', 'running', 'unread', 'idle']
 const RANK = { needs: 0, running: 1, unread: 2, idle: 3 }
 export const UNGROUPED_ID = '__ungrouped__'
+/** Projects with no update for this long, and nothing waiting, fold into one group. */
+export const DORMANT_MS = 5 * 24 * 60 * 60 * 1000
 
 /** Fold the three independent UI facts into one board column. */
 export function statusOf(summary, status) {
@@ -114,6 +116,11 @@ export function buildModel(workspaces, list, statusMap, since, ungroupedLabel) {
   if (rest.length > 0) {
     const ungrouped = makeProject(UNGROUPED_ID, ungroupedLabel, '', rest)
     if (ungrouped.agents.length + ungrouped.archived.length > 0) projects.push(ungrouped)
+  }
+  const nowMs = Date.now()
+  for (const p of projects) {
+    const live = p.counts.needs + p.counts.running + p.counts.unread > 0
+    p.dormant = !live && nowMs - p.lastActivity > DORMANT_MS
   }
   const totals = emptyCounts()
   let changed = 0
