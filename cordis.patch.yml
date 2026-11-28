@@ -1,0 +1,4 @@
+# dsh-mission-control: one row mounts the Host half (a no-op) and the Web client half.
+- insert:
+    - id: mission-control
+      name: 'dsh-mission-control'
