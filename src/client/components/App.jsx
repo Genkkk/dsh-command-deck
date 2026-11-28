@@ -125,9 +125,20 @@ export function MissionControlPage(props) {
       ? previewProject
       : autoPreviewProject ?? model.projects.find((p) => p.id !== UNGROUPED_ID)?.id ?? null
 
+  const byAgentId = model.byAgentId
   const actions = React.useMemo(
     () => ({
-      open: (agent) => openSession(agent.id),
+      // Board clicks land in the cockpit: the session opens (or focuses) in its project's window.
+      open: (agent, project) => {
+        const owner = project ?? byAgentId.get(agent.id)?.project
+        if (!owner) {
+          openSession(agent.id)
+          return
+        }
+        openWindow(owner.id, agent.id, agent.label ?? agent.title)
+        uiStore.patch({ view: 'cockpit' })
+      },
+      openFull: (agent) => openSession(agent.id),
       selectProject: (id) => uiStore.patch({ project: id }),
       pop: (project, agent) => {
         openWindow(project.id, agent?.id)
@@ -135,7 +146,7 @@ export function MissionControlPage(props) {
       },
       newSession: (project) => startSession(project.id === UNGROUPED_ID ? undefined : project.id),
     }),
-    [],
+    [byAgentId],
   )
 
   const kit = React.useMemo(

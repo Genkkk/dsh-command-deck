@@ -63,9 +63,10 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
   const [live, setLive] = React.useState(null)
   const [animate, setAnimate] = React.useState(false)
   const agents = project.agents
-  const sessionId = win.sessionId && (agents.some((a) => a.id === win.sessionId) || project.archived.some((a) => a.id === win.sessionId))
-    ? win.sessionId
-    : agents[0]?.id
+  const sessionId = win.sessionId ?? agents[0]?.id
+  const extra = sessionId && !agents.some((a) => a.id === sessionId)
+    ? project.archived.find((a) => a.id === sessionId)?.title ?? win.sessionLabel ?? sessionId.slice(0, 8)
+    : undefined
   const current = agents.find((a) => a.id === sessionId)
   const status = current?.status ?? projectStatus(project)
   const geom = win.max
@@ -177,8 +178,9 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
         <span className="mc-win__title mc-ellipsis" title={project.path || project.title}>{project.title}</span>
         <span className="mc-win__sep">/</span>
         <span className="mc-win__session">
-          {agents.length > 0 ? (
-            <Select label={t('cockpit.pickSession')} value={sessionId ?? ''} onChange={(id) => updateWindow(project.id, { sessionId: id })}>
+          {agents.length > 0 || extra ? (
+            <Select label={t('cockpit.pickSession')} value={sessionId ?? ''} onChange={(id) => updateWindow(project.id, { sessionId: id, sessionLabel: undefined })}>
+              {extra ? <option value={sessionId}>{`↳ ${extra}`}</option> : null}
               {agents.map((a) => (
                 <option key={a.id} value={a.id}>{`${GLYPH[a.status]} ${a.title}`}</option>
               ))}

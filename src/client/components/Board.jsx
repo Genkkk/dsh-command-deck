@@ -45,8 +45,8 @@ function Cell({ status, agents, now, actions, project }) {
           agent={agent}
           now={now}
           compact={status === 'idle'}
-          onOpen={actions.open}
-          onPop={(a) => actions.pop(project, a)}
+          onOpen={(a) => actions.open(a, project)}
+          onFull={actions.openFull}
         />
       ))}
       {rest > 0 ? (
@@ -128,7 +128,7 @@ function Cards({ rows, now, actions }) {
                   <span className="mc-count">{list.length}</span>
                 </div>
                 {shown.map((agent) => (
-                  <AgentChip key={agent.id} agent={agent} now={now} onOpen={actions.open} onPop={(a) => actions.pop(project, a)} />
+                  <AgentChip key={agent.id} agent={agent} now={now} onOpen={(a) => actions.open(a, project)} onFull={actions.openFull} />
                 ))}
                 {list.length > shown.length && s !== 'idle' ? (
                   <button type="button" className="mc-more" onClick={() => actions.selectProject(project.id)}>

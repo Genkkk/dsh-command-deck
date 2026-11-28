@@ -37,7 +37,7 @@ function lastResponse(outline) {
   return undefined
 }
 
-function TreeNode({ node, useSessions, statusOfChild, actions, depth }) {
+function TreeNode({ node, project, useSessions, statusOfChild, actions, depth }) {
   const t = useT()
   const [open, setOpen] = React.useState(false)
   const { values, loading } = useProjectionValues(useSessions, node.id, open)
@@ -62,7 +62,7 @@ function TreeNode({ node, useSessions, statusOfChild, actions, depth }) {
           <Icon name="chevronRight" size={12} />
         </button>
         <StatusDot status={status} />
-        <button type="button" className="mc-tree__label mc-ellipsis" title={node.label} onClick={() => actions.open({ id: node.id })}>
+        <button type="button" className="mc-tree__label mc-ellipsis" title={node.label} onClick={() => actions.open({ id: node.id, label: node.label }, project)}>
           {node.label}
         </button>
         {node.mode && node.mode !== 'unknown' ? <span className="mc-tree__mode">{node.mode}</span> : null}
@@ -79,6 +79,7 @@ function TreeNode({ node, useSessions, statusOfChild, actions, depth }) {
               <TreeNode
                 key={c.id}
                 node={{ id: c.id, label: c.label || c.id.slice(0, 8), mode: c.mode, status: 'idle' }}
+                project={project}
                 useSessions={useSessions}
                 statusOfChild={statusOfChild}
                 actions={actions}
@@ -92,7 +93,7 @@ function TreeNode({ node, useSessions, statusOfChild, actions, depth }) {
   )
 }
 
-export function SubagentTree({ agent, useSessions, useSessionStatus, actions }) {
+export function SubagentTree({ agent, project, useSessions, useSessionStatus, actions }) {
   const statusMap = useSessionStatus((v) => v)
   const byId = useSessions((l) => l.byId)
   const statusOfChild = React.useCallback(
@@ -108,7 +109,7 @@ export function SubagentTree({ agent, useSessions, useSessionStatus, actions }) 
   return (
     <ul className="mc-tree">
       {agent.children.map((c) => (
-        <TreeNode key={c.id} node={c} useSessions={useSessions} statusOfChild={statusOfChild} actions={actions} depth={0} />
+        <TreeNode key={c.id} node={c} project={project} useSessions={useSessions} statusOfChild={statusOfChild} actions={actions} depth={0} />
       ))}
     </ul>
   )
@@ -167,25 +168,25 @@ export function AgentCard({ agent, project, now, props, actions }) {
             {t('card.subagents')}
             <span className="mc-count">{agent.children.length}</span>
           </div>
-          <SubagentTree agent={agent} useSessions={props.useSessions} useSessionStatus={props.useSessionStatus} actions={actions} />
+          <SubagentTree agent={agent} project={project} useSessions={props.useSessions} useSessionStatus={props.useSessionStatus} actions={actions} />
         </div>
       ) : null}
       <div className="mc-acard__foot">
-        <button type="button" className="mc-btn" onClick={() => actions.open(agent)}>
-          <Icon name="arrowUpRight" size={14} />{t('card.open')}
-        </button>
-        <button type="button" className="mc-btn" onClick={() => actions.pop(project, agent)}>
+        <button type="button" className="mc-btn" onClick={() => actions.open(agent, project)}>
           <Icon name="cockpit" size={14} />{t('card.cockpit')}
+        </button>
+        <button type="button" className="mc-btn" onClick={() => actions.openFull(agent)}>
+          <Icon name="arrowUpRight" size={14} />{t('card.open')}
         </button>
       </div>
     </article>
   )
 }
 
-function IdleRow({ agent, now, onOpen, archived }) {
+function IdleRow({ agent, project, now, onOpen, archived }) {
   const t = useT()
   return (
-    <button type="button" className="mc-idle-row" data-archived={archived ? '' : undefined} onClick={() => onOpen(agent)}>
+    <button type="button" className="mc-idle-row" data-archived={archived ? '' : undefined} onClick={() => onOpen(agent, project)}>
       <StatusDot status={agent.status} />
       <span className="mc-ellipsis">{agent.title}</span>
       {agent.children.length > 0 ? <span className="mc-muted mc-count">↳ {agent.children.length}</span> : <span />}
@@ -252,7 +253,7 @@ export function ProjectDetail({ project, props, now, query, filter, actions, sho
             </button>
             {idleOpen ? (
               <div className="mc-idle-list">
-                {idle.map((a) => <IdleRow key={a.id} agent={a} now={now} onOpen={actions.open} />)}
+                {idle.map((a) => <IdleRow key={a.id} agent={a} project={project} now={now} onOpen={actions.open} />)}
               </div>
             ) : null}
           </section>
@@ -264,7 +265,7 @@ export function ProjectDetail({ project, props, now, query, filter, actions, sho
             </button>
             {showArchived ? (
               <div className="mc-idle-list">
-                {project.archived.map((a) => <IdleRow key={a.id} agent={a} now={now} onOpen={actions.open} archived />)}
+                {project.archived.map((a) => <IdleRow key={a.id} agent={a} project={project} now={now} onOpen={actions.open} archived />)}
               </div>
             ) : null}
           </section>

@@ -29,7 +29,7 @@
   line-height: 1.5;
 }
 .mc-app *, .mc-app *::before, .mc-app *::after { box-sizing: border-box; }
-.mc-app button { font: inherit; color: inherit; }
+:where(.mc-app) :where(button) { font: inherit; color: inherit; }
 .mc-app :focus-visible { outline: var(--dsw-focus-ring-width, 2px) solid var(--dsw-focus-ring-color, var(--mc-accent)); outline-offset: 1px; }
 .mc-app[data-interacting] { user-select: none; }
 .mc-app[data-interacting='move'] { cursor: grabbing; }

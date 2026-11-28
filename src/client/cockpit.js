@@ -26,13 +26,13 @@ function nextPlacement(state) {
 }
 
 /** Open (or focus) the window of one project, optionally switching its session. */
-export function openWindow(projectId, sessionId) {
+export function openWindow(projectId, sessionId, sessionLabel) {
   cockpitStore.set((state) => {
     const z = state.z + 1
     const existing = state.windows[projectId]
     const win = existing
-      ? { ...existing, z, sessionId: sessionId ?? existing.sessionId }
-      : { ...nextPlacement(state), z, max: false, sessionId }
+      ? { ...existing, z, sessionId: sessionId ?? existing.sessionId, sessionLabel: sessionId ? sessionLabel : existing.sessionLabel }
+      : { ...nextPlacement(state), z, max: false, sessionId, sessionLabel }
     return { ...state, z, windows: { ...state.windows, [projectId]: win } }
   })
 }

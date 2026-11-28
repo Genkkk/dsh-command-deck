@@ -35,7 +35,7 @@ export function agentMeta(t, agent, now) {
 }
 
 /** The board's atom: one agent, one click to its conversation. */
-export function AgentChip({ agent, now, onOpen, onPop, compact }) {
+export function AgentChip({ agent, now, onOpen, onFull, compact }) {
   const t = useT()
   const meta = agentMeta(t, agent, now)
   return (
@@ -59,18 +59,18 @@ export function AgentChip({ agent, now, onOpen, onPop, compact }) {
         <span className="mc-chip__title mc-ellipsis">{agent.title}</span>
         <span className="mc-chip__meta mc-ellipsis">{meta}</span>
       </span>
-      {onPop ? (
+      {onFull ? (
         <button
           type="button"
           className="mc-icon-btn mc-icon-btn--sm mc-chip__pop"
-          aria-label={t('chip.pop')}
-          title={t('chip.pop')}
+          aria-label={t('chip.open')}
+          title={t('chip.open')}
           onClick={(event) => {
             event.stopPropagation()
-            onPop(agent)
+            onFull(agent)
           }}
         >
-          <Icon name="cockpit" size={14} />
+          <Icon name="arrowUpRight" size={14} />
         </button>
       ) : <span />}
       {agent.changed ? <span className="mc-changed" aria-label={t('meta.changed')} /> : null}
