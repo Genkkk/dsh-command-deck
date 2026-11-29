@@ -28,7 +28,7 @@ function useTranslator(t) {
   )
 }
 
-function Toolbar({ view, setView, query, setQuery }) {
+function Toolbar({ view, setView, query, setQuery, filter, setFilter }) {
   const t = React.useContext(I18n)
   const searchRef = React.useRef(null)
   React.useEffect(() => {
@@ -70,6 +70,13 @@ function Toolbar({ view, setView, query, setQuery }) {
         />
         {query ? null : <span className="mc-kbd">/</span>}
       </label>
+      {view === 'board' && filter !== 'all' ? (
+        <button type="button" className="mc-activefilter" data-status={filter} onClick={() => setFilter('all')} title={t('filter.clear')}>
+          {STATUSES.includes(filter) ? <span className="mc-dot" data-status={filter} /> : null}
+          {t('filter.showing', { name: STATUSES.includes(filter) ? t(`col.${filter}`) : t(`filter.${filter}`) })}
+          <Icon name="close" size={12} />
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -186,6 +193,8 @@ export function MissionControlPage(props) {
             setView={(v) => uiStore.patch({ view: v })}
             query={query}
             setQuery={setQuery}
+            filter={filter}
+            setFilter={setFilter}
           />
           <RecapBanner model={model} recap={recap} filter={filter} setFilter={(f) => uiStore.patch({ filter: f })} />
           <div className="mc-stage">

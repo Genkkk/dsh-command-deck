@@ -636,3 +636,10 @@ button.mc-stat[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--dsw-al
   content: ''; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
   box-shadow: 0 0 0 1.5px var(--mc-glow), 0 0 10px var(--mc-glow); animation: mc-breathe 2.6s ease-in-out infinite;
 }
+.mc-activefilter {
+  display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px; border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--dsw-alias-interactive-bg-active, var(--mc-hover)); color: var(--dsw-alias-label-primary); font: inherit; font-size: 12.5px;
+  box-shadow: inset 0 0 0 .5px var(--mc-line); animation: mc-drop .2s var(--mc-ease);
+}
+.mc-activefilter svg { color: var(--dsw-alias-label-tertiary); }
+.mc-activefilter:hover svg { color: var(--dsw-alias-label-primary); }

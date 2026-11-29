@@ -1,7 +1,7 @@
 import React from 'react'
 import { dictionaries, NS } from './i18n.js'
 import { runtime } from './runtime.js'
-import { allStores, presenceStore } from './storage.js'
+import { allStores, presenceStore, uiStore } from './storage.js'
 import { MissionControlPage } from './components/App.jsx'
 import { installEmbedded, isEmbedded } from './embed.js'
 import { PanelGlyph } from './components/icons.jsx'
@@ -42,6 +42,9 @@ export function apply(ctx) {
     ctx.effect(() => installEmbedded(ctx), 'mission-control: embedded window')
     return
   }
+
+  // Filters are a momentary lens, not a saved setting: a stale one silently hid projects.
+  uiStore.patch({ filter: 'all' })
 
   ctx.effect(() => {
     presenceTick()
