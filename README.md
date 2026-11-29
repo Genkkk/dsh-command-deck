@@ -24,18 +24,42 @@ DeepSeek Harness Web GUI 插件：在一个页面里同时管理多个开发项�
 
 ## 安装
 
-要求 DSH `>=0.2.2-rc.1 <0.3.0`。在 Harness 中让 Agent 用 `plugin_manager install_bundle` 安装本包，或在设置 → 插件中安装。安装后侧边栏出现「指挥台」入口。
+要求 DSH `>=0.2.2-rc.1 <0.3.0`。在 Harness 里对 Agent 说：
+
+> 用 plugin_manager install_bundle 安装 `dsh-mission-control`
+
+也可以安装 GitHub 版本（`github:Genkkk/dsh-pm-plugins`）或本地克隆目录（绝对路径）。安装后侧边栏出现「指挥台」入口。
+
+## Host 端做了什么
+
+插件的 Host 部分（`index.js`）在 Harness 已鉴权的 `/api` 下注册两个路由，仅 owner 可访问：
+
+- `POST /api/mission-control.git`：读取会话工作目录的 Git 状态，以及 `git switch` / `git switch -c` 切换或新建分支（只在你于驾驶舱中操作时调用）。
+- `GET /api/mission-control.activity`：汇总正在运行的子 Agent（包括外部 subagent），用于把父会话标记为运行中。
+
+不读写其他文件，不访问网络。
 
 ## 开发
 
 ```bash
 npm install
 npm run build    # 生成 dist/client.js
-npm run watch
+npm run watch    # 监听源码变化
+npm run check    # 校验已提交的 dist/client.js 与源码一致（CI 也会跑）
 ```
 
 源码在 `src/client`（JSX，经 esbuild 打包为 DSH 客户端模块格式）。数据来自宿主的标准 slot hooks：`useWorkspaces`、`useSessions`、`useSessionStatus`；内嵌会话通过自声明的 session-scope slot 渲染 `conversation.content` 工厂。
 
+`dist/client.js` 需要随源码一起提交，这样从 GitHub 直接安装也能用。
+
+## 发布
+
+```bash
+npm version patch   # 或 minor / major
+npm publish         # prepack 会自动重新构建
+git push --follow-tags
+```
+
 ## 许可
 
-MIT
+[MIT](LICENSE)

@@ -14,10 +14,42 @@ A DeepSeek Harness Web GUI plugin for running many projects at once: see what ev
 
 UI state lives in `localStorage` under `dsh-mission-control:v1:`.
 
-## Build
+## Install
+
+Requires DSH `>=0.2.2-rc.1 <0.3.0`. Ask the agent in Harness:
+
+> Install `dsh-mission-control` with plugin_manager install_bundle
+
+You can also install the GitHub version (`github:Genkkk/dsh-pm-plugins`) or a local clone (absolute path). A *Mission control* entry then appears in the sidebar.
+
+## What the Host side does
+
+The Host half (`index.js`) registers two routes inside Harness's authenticated `/api` fence, reachable by the owner only:
+
+- `POST /api/mission-control.git` — reads the Git status of a session's working directory and runs `git switch` / `git switch -c` to switch or create a branch (only when you do so from a cockpit window).
+- `GET /api/mission-control.activity` — lists running subagents (including external ones) so parent sessions show as running.
+
+It reads or writes no other files and makes no network requests.
+
+## Development
 
 ```bash
-npm install && npm run build
+npm install
+npm run build    # writes dist/client.js
+npm run watch
+npm run check    # fails if the committed dist/client.js is stale (also run in CI)
 ```
 
-MIT licensed.
+Sources live in `src/client` (JSX, bundled by esbuild into DSH's client module format). Keep `dist/client.js` committed so installs straight from GitHub work.
+
+## Release
+
+```bash
+npm version patch   # or minor / major
+npm publish         # prepack rebuilds automatically
+git push --follow-tags
+```
+
+## License
+
+[MIT](LICENSE)

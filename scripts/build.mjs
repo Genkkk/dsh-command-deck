@@ -31,6 +31,16 @@ const options = {
 if (watch) {
   const ctx = await context(options)
   await ctx.watch()
+} else if (process.argv.includes('--check')) {
+  // Fails when the committed dist/client.js does not match a fresh build of src/.
+  const result = await build({ ...options, write: false, logLevel: 'warning' })
+  const fresh = result.outputFiles[0].text
+  const committed = await readFile(options.outfile, 'utf8').catch(() => '')
+  if (fresh !== committed) {
+    console.error('dist/client.js is stale; run `npm run build` and commit the result.')
+    process.exit(1)
+  }
+  console.log('dist/client.js is up to date')
 } else {
   await build(options)
   const { size } = await stat('dist/client.js')

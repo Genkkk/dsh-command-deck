@@ -1,4 +1,5 @@
-# dsh-mission-control: one row mounts the Host half (a no-op) and the Web client half.
+# dsh-mission-control: one row mounts the Host half (index.js: authenticated git
+# and activity routes) and the Web client half (dist/client.js).
 - insert:
     - id: mission-control
       name: 'dsh-mission-control'
