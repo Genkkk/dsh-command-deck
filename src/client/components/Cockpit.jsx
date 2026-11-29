@@ -3,7 +3,7 @@ import { useT } from '../i18n.js'
 import { STATUSES, UNGROUPED_ID } from '../model.js'
 import { canvasSize, clampGeom, closeWindow, focusWindow, GAP, MIN_H, MIN_W, openWindow, restoreWindow, tileWindows, updateWindow } from '../cockpit.js'
 import { connectWorkspace, openSession } from '../runtime.js'
-import { embedHash, embedUrl } from '../embed.js'
+import { EMBED_READY, embedHash, embedUrl } from '../embed.js'
 import { cockpitStore, usePersisted } from '../storage.js'
 import { BranchPicker } from './BranchPicker.jsx'
 import { PreviewDrawer } from './PreviewDrawer.jsx'
@@ -27,22 +27,34 @@ export function projectStatus(project) {
  * questions, right sidebar and every other plugin behave exactly as in the
  * main page, because it is the main page.
  */
-const WindowBody = React.memo(function WindowBody({ sessionId, onFocus }) {
+const WindowBody = React.memo(function WindowBody({ sessionId, onFocus, allowed, onReady }) {
   const t = useT()
   const frameRef = React.useRef(null)
-  const [loaded, setLoaded] = React.useState(false)
+  const [ready, setReady] = React.useState(false)
   // Load once per window; later session switches only change the hash.
-  const [initial] = React.useState(() => sessionId)
+  const [initial, setInitial] = React.useState(() => (allowed ? sessionId : undefined))
+  React.useEffect(() => {
+    if (allowed && initial === undefined) setInitial(sessionId)
+  }, [allowed, initial, sessionId])
   React.useEffect(() => {
     const frame = frameRef.current
-    if (!frame || !loaded) return
+    if (!frame || !ready) return
     try {
       const hash = embedHash(sessionId)
       if (frame.contentWindow && frame.contentWindow.location.hash !== hash) frame.contentWindow.location.hash = hash
     } catch {
       /* frame navigated elsewhere */
     }
-  }, [sessionId, loaded])
+  }, [sessionId, ready])
+  React.useEffect(() => {
+    const onMessage = (event) => {
+      if (event.source !== frameRef.current?.contentWindow || event.data?.type !== EMBED_READY) return
+      setReady(true)
+      onReady()
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [onReady])
   React.useEffect(() => {
     // Clicks inside the frame never reach this document; focus tells us instead.
     const onBlur = () => window.setTimeout(() => {
@@ -53,19 +65,38 @@ const WindowBody = React.memo(function WindowBody({ sessionId, onFocus }) {
   }, [onFocus])
   return (
     <div className="mc-win__conv">
-      {!loaded ? <div className="mc-win__placeholder mc-win__loading">{t('cockpit.loading')}</div> : null}
-      <iframe
-        ref={frameRef}
-        className="mc-win__frame"
-        src={embedUrl(initial)}
-        title={sessionId}
-        data-loaded={loaded ? '' : undefined}
-        onLoad={() => setLoaded(true)}
-        allow="clipboard-read; clipboard-write; fullscreen; microphone"
-      />
+      {!ready ? <ConversationSkeleton label={t('cockpit.loading')} /> : null}
+      {initial !== undefined ? (
+        <iframe
+          ref={frameRef}
+          className="mc-win__frame"
+          src={embedUrl(initial)}
+          title={sessionId}
+          data-loaded={ready ? '' : undefined}
+          allow="clipboard-read; clipboard-write; fullscreen; microphone"
+        />
+      ) : null}
     </div>
   )
 })
+
+/** Shaped like the conversation page so the window never flashes empty. */
+function ConversationSkeleton({ label }) {
+  return (
+    <div className="mc-skel" role="status" aria-label={label}>
+      <div className="mc-skel__head"><span className="mc-skeleton" style={{ width: 140 }} /><span className="mc-skeleton" style={{ width: 64, marginLeft: 'auto' }} /></div>
+      <div className="mc-skel__body">
+        <span className="mc-skel__bubble mc-skeleton" style={{ width: '46%' }} />
+        <span className="mc-skeleton" style={{ width: '88%' }} />
+        <span className="mc-skeleton" style={{ width: '72%' }} />
+        <span className="mc-skeleton" style={{ width: '80%' }} />
+        <span className="mc-skel__bubble mc-skeleton" style={{ width: '38%' }} />
+        <span className="mc-skeleton" style={{ width: '64%' }} />
+      </div>
+      <div className="mc-skel__composer mc-skeleton" />
+    </div>
+  )
+}
 
 function resizeGeom(dir, start, dx, dy, bounds) {
   let { x, y, w, h } = start
@@ -92,7 +123,7 @@ function snapGeom(kind, bounds) {
 
 const HANDLES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
 
-function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInteracting, setSnap }) {
+function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInteracting, setSnap, status: shownStatus, allowed, onReady }) {
   const t = useT()
   const [live, setLive] = React.useState(null)
   const [animate, setAnimate] = React.useState(false)
@@ -106,7 +137,7 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
     ? project.archived.find((a) => a.id === sessionId)?.title ?? win.sessionLabel ?? sessionId.slice(0, 8)
     : undefined
   const current = agents.find((a) => a.id === sessionId)
-  const status = current?.status ?? projectStatus(project)
+  const status = shownStatus ?? current?.status ?? projectStatus(project)
   const geom = win.max
     ? { x: 0, y: 0, w: bounds.width, h: bounds.height }
     : live ?? clampGeom(win, bounds)
@@ -293,7 +324,7 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
       <div className="mc-win__body" ref={bodyRef}>
         <div className="mc-win__main">
         {sessionId ? (
-          <WindowBody sessionId={sessionId} onFocus={focusSelf} />
+          <WindowBody sessionId={sessionId} onFocus={focusSelf} allowed={allowed} onReady={onReady} />
         ) : (
           <div className="mc-win__placeholder">
             <span>{t('cockpit.noSession')}</span>
@@ -349,7 +380,7 @@ function Minimap({ entries, bounds, focusedId }) {
   )
 }
 
-export function Cockpit({ model, kit }) {
+export function Cockpit({ model, kit, active = true, statuses }) {
   const t = useT()
   const state = usePersisted(cockpitStore)
   const canvasRef = React.useRef(null)
@@ -393,12 +424,32 @@ export function Cockpit({ model, kit }) {
       const project = projectsById.get(id)
       if (!project) return null
       const current = project.agents.find((a) => a.id === win.sessionId) ?? project.agents[0]
-      return { project, win, status: current?.status ?? projectStatus(project) }
+      return { project, win, status: statuses?.get(id) ?? current?.status ?? projectStatus(project) }
     })
     .filter(Boolean)
   const focusedId = entries.reduce((best, e) => (best === null || e.win.z > best.win.z ? e : best), null)?.project.id
   const closed = model.projects.filter((p) => !state.windows[p.id])
   const activeClosed = closed.filter((p) => p.counts.needs + p.counts.running + p.counts.unread > 0)
+
+  // Boot embedded pages a couple at a time, focused window first, so the one you
+  // look at is ready soonest instead of every window competing at once.
+  const [readyIds, setReadyIds] = React.useState(() => new Set())
+  const loadOrder = entries.slice().sort((a, b) => b.win.z - a.win.z).map((e) => e.project.id)
+  const allowedIds = new Set()
+  let slots = 2
+  for (const id of loadOrder) {
+    if (readyIds.has(id)) allowedIds.add(id)
+    else if (slots > 0) { allowedIds.add(id); slots -= 1 }
+  }
+  const readyCallbacks = React.useRef(new Map())
+  const readyFor = (id) => {
+    let fn = readyCallbacks.current.get(id)
+    if (!fn) {
+      fn = () => setReadyIds((prev) => (prev.has(id) ? prev : new Set(prev).add(id)))
+      readyCallbacks.current.set(id, fn)
+    }
+    return fn
+  }
 
   const onClose = (project) => {
     const win = closeWindow(project.id)
@@ -407,7 +458,7 @@ export function Cockpit({ model, kit }) {
 
   React.useEffect(() => {
     const onKey = (event) => {
-      if (!undo) return
+      if (!undo || !active) return
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && !event.target.closest?.('input, textarea, [contenteditable]')) {
         event.preventDefault()
         restoreWindow(undo.project.id, undo.win)
@@ -416,7 +467,7 @@ export function Cockpit({ model, kit }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [undo])
+  }, [undo, active])
 
   return (
     <div className="mc-cockpit">
@@ -491,6 +542,9 @@ export function Cockpit({ model, kit }) {
             onClose={onClose}
             setInteracting={setInteracting}
             setSnap={setSnap}
+            status={statuses?.get(project.id)}
+            allowed={allowedIds.has(project.id)}
+            onReady={readyFor(project.id)}
           />
         ))}
         {undo ? (

@@ -6,7 +6,7 @@ import { projectStatus } from './Cockpit.jsx'
 import { StatusDot } from './common.jsx'
 import { Icon } from './icons.jsx'
 
-export function Rail({ model, selected, onSelect, collapsed, now }) {
+export function Rail({ model, selected, onSelect, collapsed, now, glow }) {
   const t = useT()
   const dormantOpen = usePersisted(uiStore, (u) => u.dormantOpen)
   const awake = model.projects.filter((p) => !p.dormant || p.id === selected)
@@ -26,6 +26,7 @@ export function Rail({ model, selected, onSelect, collapsed, now }) {
               key={p.id}
               type="button"
               className="mc-rail__mini-item"
+              data-glow={glow?.get(p.id) ?? undefined}
               aria-current={selected === p.id}
               title={p.title}
               onClick={() => onSelect(selected === p.id ? null : p.id)}
@@ -41,7 +42,7 @@ export function Rail({ model, selected, onSelect, collapsed, now }) {
   const renderItems = (list) => (
     <>
         {list.map((p) => (
-            <button key={p.id} type="button" className="mc-rail__item" aria-current={selected === p.id} onClick={() => onSelect(p.id)} title={p.path || p.title}>
+            <button key={p.id} type="button" className="mc-rail__item" data-glow={glow?.get(p.id) ?? undefined} data-open={glow?.has(p.id) ? '' : undefined} aria-current={selected === p.id} onClick={() => onSelect(p.id)} title={p.path || p.title}>
               {p.changed > 0 ? <span className="mc-rail__changed" /> : null}
               <span className="mc-rail__name mc-ellipsis">{p.title}</span>
               <Pips counts={p.counts} />

@@ -92,3 +92,17 @@ export function tileWindows(order) {
     return { ...state, windows }
   })
 }
+
+/** Status a window shows: its session's column, else the project's most urgent. */
+export function windowStatuses(projects, windows) {
+  const out = new Map()
+  for (const project of projects) {
+    const win = windows[project.id]
+    if (!win) continue
+    const agent = project.agents.find((a) => a.id === win.sessionId) ?? project.agents[0]
+    let status = agent?.status
+    if (!status) for (const s of ['needs', 'running', 'unread']) if (project.counts[s] > 0) { status = s; break }
+    out.set(project.id, status ?? 'idle')
+  }
+  return out
+}

@@ -2,7 +2,7 @@ import React from 'react'
 import css from '../styles.css'
 import { fallbackTranslate, I18n } from '../i18n.js'
 import { STATUSES, useModel, useNow, UNGROUPED_ID } from '../model.js'
-import { openWindow } from '../cockpit.js'
+import { openWindow, windowStatuses } from '../cockpit.js'
 import { openPreview, openSession, startSession } from '../runtime.js'
 import { cockpitStore, presenceStore, uiStore, usePersisted } from '../storage.js'
 import { Board } from './Board.jsx'
@@ -28,7 +28,7 @@ function useTranslator(t) {
   )
 }
 
-function Toolbar({ view, setView, query, setQuery, filter, setFilter, model, recap }) {
+function Toolbar({ view, setView, query, setQuery }) {
   const t = React.useContext(I18n)
   const searchRef = React.useRef(null)
   React.useEffect(() => {
@@ -42,9 +42,6 @@ function Toolbar({ view, setView, query, setQuery, filter, setFilter, model, rec
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  const filters = ['all', 'needs', 'running', 'unread']
-  if (recap) filters.push('changed')
-  const count = (f) => (f === 'all' ? null : f === 'changed' ? model.changed : model.totals[f])
   return (
     <div className="mc-toolbar">
       <h1 className="mc-toolbar__title">{t('title')}</h1>
@@ -73,23 +70,6 @@ function Toolbar({ view, setView, query, setQuery, filter, setFilter, model, rec
         />
         {query ? null : <span className="mc-kbd">/</span>}
       </label>
-      <div className="mc-filters" role="group">
-        {filters.map((f) => (
-          <button
-            key={f}
-            type="button"
-            className="mc-filter"
-            data-status={f}
-            data-hot={f === 'needs' && model.totals.needs > 0 ? '' : undefined}
-            aria-pressed={filter === f}
-            onClick={() => setFilter(f)}
-          >
-            {STATUSES.includes(f) ? <span className="mc-dot" data-status={f} /> : null}
-            {t(`filter.${f}`)}
-            {count(f) !== null ? <span className="mc-count">{count(f)}</span> : null}
-          </button>
-        ))}
-      </div>
     </div>
   )
 }
@@ -109,6 +89,20 @@ export function MissionControlPage(props) {
     for (const [id, w] of Object.entries(s.windows)) if (best === null || w.z > best.z) best = { id, z: w.z }
     return best?.id ?? null
   })
+  const windows = usePersisted(cockpitStore, (s) => s.windows)
+  const winStatus = React.useMemo(() => windowStatuses(model.projects, windows), [model.projects, windows])
+  // Keep the cockpit (and its embedded pages) alive once started, and start it
+  // in the background shortly after the page opens so the first visit is warm.
+  const [cockpitAlive, setCockpitAlive] = React.useState(view === 'cockpit')
+  React.useEffect(() => {
+    if (view === 'cockpit') return setCockpitAlive(true)
+    if (cockpitAlive || Object.keys(windows).length === 0) return undefined
+    const idle = window.requestIdleCallback ?? ((fn) => window.setTimeout(fn, 1))
+    const cancelIdle = window.cancelIdleCallback ?? window.clearTimeout
+    let handle
+    const timer = window.setTimeout(() => { handle = idle(() => setCockpitAlive(true)) }, 1200)
+    return () => { window.clearTimeout(timer); if (handle !== undefined) cancelIdle(handle) }
+  }, [view, cockpitAlive, windows])
   const byAgentId = model.byAgentId
   const actions = React.useMemo(
     () => ({
@@ -145,6 +139,8 @@ export function MissionControlPage(props) {
     [props.SessionProvider, props.renderSlot, props.renderFactorySlot],
   )
 
+  const setFilter = (f) => uiStore.patch({ filter: f })
+
   const onRailSelect = (id) => {
     if (view === 'cockpit' && id !== null) {
       openWindow(id)
@@ -153,8 +149,8 @@ export function MissionControlPage(props) {
     uiStore.patch({ project: id })
   }
 
-  let stage
-  if (view === 'cockpit') stage = <Cockpit model={model} kit={kit} />
+  let stage = null
+  if (view === 'cockpit') stage = null
   else if (selectedProject)
     stage = (
       <ProjectDetail
@@ -164,12 +160,13 @@ export function MissionControlPage(props) {
         now={now}
         query={query}
         filter={filter}
+        setFilter={setFilter}
         actions={actions}
         showArchived={ui.showArchived}
         setShowArchived={(v) => uiStore.patch({ showArchived: v })}
       />
     )
-  else stage = <Board model={model} query={query} filter={filter} now={now} actions={actions} />
+  else stage = <Board model={model} query={query} filter={filter} now={now} actions={actions} setFilter={setFilter} />
 
   return (
     <I18n.Provider value={t}>
@@ -181,6 +178,7 @@ export function MissionControlPage(props) {
           onSelect={onRailSelect}
           collapsed={ui.railCollapsed}
           now={now}
+          glow={view === 'cockpit' ? winStatus : undefined}
         />
         <main className="mc-main">
           <Toolbar
@@ -188,13 +186,16 @@ export function MissionControlPage(props) {
             setView={(v) => uiStore.patch({ view: v })}
             query={query}
             setQuery={setQuery}
-            filter={filter}
-            setFilter={(f) => uiStore.patch({ filter: f })}
-            model={model}
-            recap={recap}
           />
           <RecapBanner model={model} recap={recap} filter={filter} setFilter={(f) => uiStore.patch({ filter: f })} />
-          <div className="mc-stage">{stage}</div>
+          <div className="mc-stage">
+            {stage}
+            {cockpitAlive ? (
+              <div className="mc-cockpit-layer" data-active={view === 'cockpit' ? '' : undefined} aria-hidden={view !== 'cockpit'}>
+                <Cockpit model={model} kit={kit} active={view === 'cockpit'} statuses={winStatus} />
+              </div>
+            ) : null}
+          </div>
         </main>
       </div>
     </I18n.Provider>

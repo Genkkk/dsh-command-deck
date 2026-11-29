@@ -2,6 +2,8 @@
 // Session. The outer page names the Session in the URL hash and later switches
 // it by updating that hash; the inner instance (this same plugin) opens it.
 const HASH_KEY = 'mc-embed'
+/** Posted by an embedded page once its conversation is on screen. */
+export const EMBED_READY = 'dsh-mission-control:embed-ready'
 
 export function embedHash(sessionId) {
   return `#${HASH_KEY}=${encodeURIComponent(sessionId ?? '')}`
@@ -56,6 +58,24 @@ export function installEmbedded(ctx) {
     } catch (error) {
       console.error('[mission-control] embedded open failed', error)
     }
+    announceWhenShown(sessionId)
+  }
+
+  // Tell the cockpit when this session's conversation is actually painted, so it
+  // can keep its skeleton until then instead of revealing a booting shell.
+  const announceWhenShown = (sessionId) => {
+    const started = Date.now()
+    const tick = () => {
+      if (disposed || current !== sessionId) return
+      const shown = document.querySelector(`[data-conversation-session="${CSS.escape(sessionId)}"]`)
+      if (shown || Date.now() - started > 12000) {
+        window.requestAnimationFrame(() => window.parent.postMessage({ type: EMBED_READY, sessionId }, window.location.origin))
+        return
+      }
+      const id = window.setTimeout(() => { timers.delete(id); tick() }, 80)
+      timers.add(id)
+    }
+    tick()
   }
 
   // Wide windows would show the full left column; start it collapsed.

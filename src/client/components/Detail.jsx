@@ -201,7 +201,7 @@ function IdleRow({ agent, project, now, onOpen, archived }) {
   )
 }
 
-export function ProjectDetail({ project, props, now, query, filter, actions, showArchived, setShowArchived }) {
+export function ProjectDetail({ project, props, now, query, filter, setFilter, actions, showArchived, setShowArchived }) {
   const t = useT()
   const [idleOpen, setIdleOpen] = React.useState(false)
   const visible = project.agents.filter((a) => matchesFilter(a, filter) && matchesQuery(project, a, query))
@@ -231,13 +231,21 @@ export function ProjectDetail({ project, props, now, query, filter, actions, sho
         </header>
         <div className="mc-stats">
           {['needs', 'running', 'unread', 'idle'].map((s) => (
-            <div key={s} className="mc-stat">
+            <button
+              key={s}
+              type="button"
+              className="mc-stat"
+              data-status={s}
+              aria-pressed={filter === s}
+              title={filter === s ? t('filter.clear') : t('filter.only', { name: t(`col.${s}`) })}
+              onClick={() => setFilter(filter === s ? 'all' : s)}
+            >
               <StatusDot status={s} />
               <div>
                 <div className="mc-stat__n">{project.counts[s]}</div>
                 <div className="mc-stat__l">{t(`col.${s}`)}</div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
         <section className="mc-section">

@@ -86,16 +86,14 @@ export function shortPath(path) {
   return home ? `~${path.slice(home[0].length)}` : path
 }
 
-function Matrix({ rows, totals, now, actions, head = true }) {
+function Matrix({ rows, totals, now, actions, head = true, filter, setFilter }) {
   const t = useT()
   return (
     <div className="mc-matrix" role="table">
       {head ? <div className="mc-matrix__head" role="columnheader">{t('col.project')}</div> : null}
       {head && STATUSES.map((s) => (
         <div key={s} className="mc-matrix__head" role="columnheader" data-status={s} data-hot={s === 'needs' && totals.needs > 0 ? '' : undefined}>
-          <StatusDot status={s} />
-          {t(`col.${s}`)}
-          <span className="mc-count">{totals[s]}</span>
+          <StatusFilter status={s} count={totals[s]} filter={filter} setFilter={setFilter} />
         </div>
       ))}
       {rows.map(({ project, groups }) => (
@@ -107,6 +105,27 @@ function Matrix({ rows, totals, now, actions, head = true }) {
         </div>
       ))}
     </div>
+  )
+}
+
+/** A status label that doubles as the board's filter: click to show only that column, again to clear. */
+export function StatusFilter({ status, count, filter, setFilter }) {
+  const t = useT()
+  const on = filter === status
+  return (
+    <button
+      type="button"
+      className="mc-colfilter"
+      data-status={status}
+      aria-pressed={on}
+      title={on ? t('filter.clear') : t('filter.only', { name: t(`col.${status}`) })}
+      onClick={() => setFilter?.(on ? 'all' : status)}
+    >
+      <StatusDot status={status} />
+      <span>{t(`col.${status}`)}</span>
+      <span className="mc-count">{count}</span>
+      {on ? <Icon name="close" size={11} /> : null}
+    </button>
   )
 }
 
@@ -145,16 +164,12 @@ function Cards({ rows, now, actions }) {
   )
 }
 
-export function Board({ model, query, filter, now, actions }) {
+export function Board({ model, query, filter, now, actions, setFilter }) {
   const t = useT()
   const ref = React.useRef(null)
   const width = useElementWidth(ref)
   const rows = useVisibleRows(model, query, filter)
-  const totals = React.useMemo(() => {
-    const out = { needs: 0, running: 0, unread: 0, idle: 0 }
-    for (const r of rows) for (const s of STATUSES) out[s] += r.groups[s].length
-    return out
-  }, [rows])
+  const totals = model.totals
 
   const fold = !query && filter === 'all'
   const activeRows = fold ? rows.filter((r) => !r.project.dormant) : rows
@@ -162,7 +177,15 @@ export function Board({ model, query, filter, now, actions }) {
   const dormantOpen = usePersisted(uiStore, (u) => u.dormantOpen)
   const narrow = width > 0 && width < NARROW
   const renderRows = (list, head) =>
-    narrow ? <Cards rows={list} now={now} actions={actions} /> : <Matrix rows={list} totals={totals} now={now} actions={actions} head={head} />
+    narrow ? <Cards rows={list} now={now} actions={actions} /> : <Matrix rows={list} totals={totals} now={now} actions={actions} head={head} filter={filter} setFilter={setFilter} />
+
+  const filterBar = (narrow || rows.length === 0 || activeRows.length === 0) && model.projects.length > 0 ? (
+    <div className="mc-filterbar" role="group">
+      {STATUSES.map((s) => (
+        <StatusFilter key={s} status={s} count={model.totals[s]} filter={filter} setFilter={setFilter} />
+      ))}
+    </div>
+  ) : null
 
   let content
   if (model.projects.length === 0) {
@@ -191,6 +214,7 @@ export function Board({ model, query, filter, now, actions }) {
   }
   return (
     <div ref={ref} className="mc-board mc-scroll">
+      {filterBar}
       {content}
     </div>
   )
