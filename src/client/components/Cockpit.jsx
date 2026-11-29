@@ -394,6 +394,7 @@ export function Cockpit({ model, kit, active = true, statuses }) {
     if (!el) return undefined
     const measure = () => {
       const r = el.getBoundingClientRect()
+      if (r.width < 10 || r.height < 10) return
       const next = { width: Math.round(r.width), height: Math.round(r.height) }
       canvasSize.width = next.width
       canvasSize.height = next.height

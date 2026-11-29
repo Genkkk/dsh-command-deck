@@ -2,6 +2,7 @@ import React from 'react'
 import { useT } from '../i18n.js'
 import { pendingLabel, relativeTime } from '../model.js'
 import { Icon } from './icons.jsx'
+import { useDigest } from '../digest.js'
 
 export function useElementWidth(ref) {
   const [width, setWidth] = React.useState(0)
@@ -38,6 +39,10 @@ export function agentMeta(t, agent, now) {
 export function AgentChip({ agent, now, onOpen, onFull, compact }) {
   const t = useT()
   const meta = agentMeta(t, agent, now)
+  // New replies carry their content right on the board; running work shows what it was asked.
+  const wantsDigest = !compact && (agent.status === 'unread' || agent.status === 'running')
+  const digest = useDigest(agent.id, agent.updatedAt, wantsDigest)
+  const excerpt = agent.status === 'unread' ? digest?.response : agent.status === 'running' ? digest?.prompt : undefined
   return (
     <div
       className="mc-chip"
@@ -45,7 +50,7 @@ export function AgentChip({ agent, now, onOpen, onFull, compact }) {
       tabIndex={0}
       data-status={agent.status}
       data-compact={compact ? '' : undefined}
-      title={`${agent.title}\n${meta}${agent.changed ? `\n${t('meta.changed')}` : ''}`}
+      title={`${agent.title}\n${meta}${agent.changed ? `\n${t('meta.changed')}` : ''}${excerpt ? `\n\n${excerpt}` : ''}`}
       onClick={() => onOpen(agent)}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -58,6 +63,7 @@ export function AgentChip({ agent, now, onOpen, onFull, compact }) {
       <span className="mc-chip__body">
         <span className="mc-chip__title mc-ellipsis">{agent.title}</span>
         <span className="mc-chip__meta mc-ellipsis">{meta}</span>
+        {excerpt ? <span className="mc-chip__excerpt" data-kind={agent.status}>{excerpt}</span> : null}
       </span>
       {onFull ? (
         <button

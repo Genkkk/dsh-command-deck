@@ -643,3 +643,20 @@ button.mc-stat[aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--dsw-al
 }
 .mc-activefilter svg { color: var(--dsw-alias-label-tertiary); }
 .mc-activefilter:hover svg { color: var(--dsw-alias-label-primary); }
+
+/* reply / request excerpt inside a chip */
+.mc-chip { align-items: start; }
+.mc-chip > .mc-dot { margin-top: 6px; }
+.mc-chip__excerpt {
+  margin-top: 3px; font-size: 11.5px; line-height: 1.45; color: var(--dsw-alias-label-secondary);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.mc-chip__excerpt[data-kind='running'] { color: var(--dsw-alias-label-tertiary); -webkit-line-clamp: 1; }
+.mc-chip__excerpt[data-kind='unread'] { padding-left: 7px; border-left: 2px solid color-mix(in srgb, var(--mc-unread) 55%, transparent); }
+
+/* performance: isolate each embedded page's painting, keep the glow on the compositor */
+.mc-win__body { contain: layout paint; }
+.mc-win::after { will-change: opacity; }
+.mc-rail__item[data-open]::before { will-change: opacity; }
+.mc-cockpit-layer:not([data-active]) { content-visibility: hidden; }
+.mc-canvas { contain: layout paint; }
