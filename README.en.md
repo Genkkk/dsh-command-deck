@@ -18,9 +18,15 @@ UI state lives in `localStorage` under `dsh-mission-control:v1:`.
 
 Requires DSH `>=0.2.2-rc.1 <0.3.0`. Ask the agent in Harness:
 
-> Install `dsh-mission-control` with plugin_manager install_bundle
+> Install `github:Genkkk/dsh-mission-control#v0.1.0` with plugin_manager install_bundle
 
-You can also install the GitHub version (`github:Genkkk/dsh-pm-plugins`) or a local clone (absolute path). A *Mission control* entry then appears in the sidebar.
+Or from a terminal:
+
+```bash
+dsh plugin add github:Genkkk/dsh-mission-control#v0.1.0
+```
+
+Drop `#v0.1.0` to track the latest `main`; a local clone (absolute path) works too. Reload the page and a *Mission control* entry appears in the sidebar.
 
 ## What the Host side does
 
@@ -29,7 +35,7 @@ The Host half (`index.js`) registers two routes inside Harness's authenticated `
 - `POST /api/mission-control.git` — reads the Git status of a session's working directory and runs `git switch` / `git switch -c` to switch or create a branch (only when you do so from a cockpit window).
 - `GET /api/mission-control.activity` — lists running subagents (including external ones) so parent sessions show as running.
 
-It reads or writes no other files and makes no network requests.
+Apart from the `git switch` you trigger from a cockpit window (which changes that working directory's checkout), it reads or writes no other files and makes no network requests.
 
 ## Development
 
@@ -45,9 +51,9 @@ Sources live in `src/client` (JSX, bundled by esbuild into DSH's client module f
 ## Release
 
 ```bash
-npm version patch   # or minor / major
-npm publish         # prepack rebuilds automatically
-git push --follow-tags
+npm run build && npm run check   # make sure dist/client.js is rebuilt and committed
+npm version patch               # or minor / major; creates the vX.Y.Z tag
+git push --follow-tags          # then bump the install tag in this README
 ```
 
 ## License

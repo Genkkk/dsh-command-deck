@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "description": "Multi-project mission control for DeepSeek Harness: see what every agent is doing, where you are needed, and talk to several projects at once.",
   "author": "Genkkk",
-  "homepage": "https://github.com/Genkkk/dsh-pm-plugins#readme",
+  "homepage": "https://github.com/Genkkk/dsh-mission-control#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Genkkk/dsh-pm-plugins.git"
+    "url": "git+https://github.com/Genkkk/dsh-mission-control.git"
   },
   "bugs": {
-    "url": "https://github.com/Genkkk/dsh-pm-plugins/issues"
+    "url": "https://github.com/Genkkk/dsh-mission-control/issues"
   },
   "type": "module",
   "main": "index.js",

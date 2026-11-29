@@ -26,9 +26,15 @@ DeepSeek Harness Web GUI 插件：在一个页面里同时管理多个开发项�
 
 要求 DSH `>=0.2.2-rc.1 <0.3.0`。在 Harness 里对 Agent 说：
 
-> 用 plugin_manager install_bundle 安装 `dsh-mission-control`
+> 用 plugin_manager install_bundle 安装 `github:Genkkk/dsh-mission-control#v0.1.0`
 
-也可以安装 GitHub 版本（`github:Genkkk/dsh-pm-plugins`）或本地克隆目录（绝对路径）。安装后侧边栏出现「指挥台」入口。
+或在终端执行：
+
+```bash
+dsh plugin add github:Genkkk/dsh-mission-control#v0.1.0
+```
+
+去掉 `#v0.1.0` 则安装 `main` 分支的最新版本；也可以安装本地克隆目录（绝对路径）。安装后刷新页面，侧边栏出现「指挥台」入口。
 
 ## Host 端做了什么
 
@@ -37,7 +43,7 @@ DeepSeek Harness Web GUI 插件：在一个页面里同时管理多个开发项�
 - `POST /api/mission-control.git`：读取会话工作目录的 Git 状态，以及 `git switch` / `git switch -c` 切换或新建分支（只在你于驾驶舱中操作时调用）。
 - `GET /api/mission-control.activity`：汇总正在运行的子 Agent（包括外部 subagent），用于把父会话标记为运行中。
 
-不读写其他文件，不访问网络。
+除了你在驾驶舱里主动切换或新建分支时执行的 `git switch`（会改变该工作目录的检出内容），不读写其他文件，不访问网络。
 
 ## 开发
 
@@ -55,9 +61,9 @@ npm run check    # 校验已提交的 dist/client.js 与源码一致（CI 也会
 ## 发布
 
 ```bash
-npm version patch   # 或 minor / major
-npm publish         # prepack 会自动重新构建
-git push --follow-tags
+npm run build && npm run check   # 确认 dist/client.js 已更新并提交
+npm version patch               # 或 minor / major，生成 vX.Y.Z tag
+git push --follow-tags          # 之后把 README 中的安装 tag 改为新版本
 ```
 
 ## 许可
