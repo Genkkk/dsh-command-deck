@@ -480,10 +480,12 @@ export function Cockpit({ model, kit }) {
   )
 }
 
-/** Registered into WINDOW_SLOT: the same Conversation the subagent side panel embeds. */
-function FixedChatView(props) {
-  return props.renderSlot('conversation.session', { view: 'chat' })
-}
+/**
+ * Registered into WINDOW_SLOT: the same Conversation content the main page draws
+ * (variant 'main', the Session's selected View, every plugin contribution to the
+ * chat flow, composer, docks and Views), bound to this window's Session.
+ */
+const MAIN_CONTENT_OPTIONS = {}
 
 export function ConversationPane({ sessionId, useSession, useConversation, useSessions, renderFactorySlot }) {
   const session = useSession((v) => v)
@@ -500,7 +502,7 @@ export function ConversationPane({ sessionId, useSession, useConversation, useSe
   const hero = shellPhase === 'blank' && (session.openState === 'open' || summaryBlank === true)
   return renderFactorySlot(
     'conversation.content',
-    { variant: 'embedded', phase: settling ? 'settling' : hero ? 'hero' : 'active', hero },
-    { slots: { views: FixedChatView } },
+    { variant: 'main', phase: settling ? 'settling' : hero ? 'hero' : 'active', hero },
+    MAIN_CONTENT_OPTIONS,
   )
 }
