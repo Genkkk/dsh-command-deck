@@ -2,14 +2,14 @@ import React from 'react'
 import { useT } from '../i18n.js'
 import { STATUSES, UNGROUPED_ID } from '../model.js'
 import { canvasSize, clampGeom, closeWindow, focusWindow, GAP, MIN_H, MIN_W, openWindow, restoreWindow, tileWindows, updateWindow } from '../cockpit.js'
-import { connectWorkspace, openSession, useRetainedSession } from '../runtime.js'
+import { connectWorkspace, openSession } from '../runtime.js'
+import { embedHash, embedUrl } from '../embed.js'
 import { cockpitStore, usePersisted } from '../storage.js'
 import { BranchPicker } from './BranchPicker.jsx'
 import { PreviewDrawer } from './PreviewDrawer.jsx'
 import { EmptyState, Select, StatusDot } from './common.jsx'
 import { Icon } from './icons.jsx'
 
-export const WINDOW_SLOT = 'mission-control.window'
 const UNDO_MS = 6000
 const SNAP_EDGE = 18
 
@@ -21,16 +21,48 @@ export function projectStatus(project) {
   return 'idle'
 }
 
-/** Embedded real conversation, bound through our own session-scoped slot. */
-const WindowBody = React.memo(function WindowBody({ sessionId, kit }) {
+/**
+ * The real conversation page, embedded: a same-origin instance of this Harness
+ * app opened on one Session (#mc-embed=<id>). Header, View tabs, composer,
+ * questions, right sidebar and every other plugin behave exactly as in the
+ * main page, because it is the main page.
+ */
+const WindowBody = React.memo(function WindowBody({ sessionId, onFocus }) {
   const t = useT()
-  const reference = useRetainedSession(sessionId)
-  if (reference === undefined || !kit.SessionProvider) {
-    return <div className="mc-win__placeholder">{t('cockpit.loading')}</div>
-  }
+  const frameRef = React.useRef(null)
+  const [loaded, setLoaded] = React.useState(false)
+  // Load once per window; later session switches only change the hash.
+  const [initial] = React.useState(() => sessionId)
+  React.useEffect(() => {
+    const frame = frameRef.current
+    if (!frame || !loaded) return
+    try {
+      const hash = embedHash(sessionId)
+      if (frame.contentWindow && frame.contentWindow.location.hash !== hash) frame.contentWindow.location.hash = hash
+    } catch {
+      /* frame navigated elsewhere */
+    }
+  }, [sessionId, loaded])
+  React.useEffect(() => {
+    // Clicks inside the frame never reach this document; focus tells us instead.
+    const onBlur = () => window.setTimeout(() => {
+      if (document.activeElement === frameRef.current) onFocus()
+    }, 0)
+    window.addEventListener('blur', onBlur)
+    return () => window.removeEventListener('blur', onBlur)
+  }, [onFocus])
   return (
     <div className="mc-win__conv">
-      <kit.SessionProvider session={reference}>{kit.renderSlot(WINDOW_SLOT, {})}</kit.SessionProvider>
+      {!loaded ? <div className="mc-win__placeholder mc-win__loading">{t('cockpit.loading')}</div> : null}
+      <iframe
+        ref={frameRef}
+        className="mc-win__frame"
+        src={embedUrl(initial)}
+        title={sessionId}
+        data-loaded={loaded ? '' : undefined}
+        onLoad={() => setLoaded(true)}
+        allow="clipboard-read; clipboard-write; fullscreen; microphone"
+      />
     </div>
   )
 })
@@ -150,6 +182,8 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
     updateWindow(project.id, { max: !win.max })
   }
 
+  const focusSelf = React.useCallback(() => focusWindow(project.id), [project.id])
+
   const toggleDrawer = () => {
     if (drawer.open) return setDrawer({ open: false })
     const patch = { drawer: { ...drawer, open: true } }
@@ -259,7 +293,7 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
       <div className="mc-win__body" ref={bodyRef}>
         <div className="mc-win__main">
         {sessionId ? (
-          <WindowBody sessionId={sessionId} kit={kit} />
+          <WindowBody sessionId={sessionId} onFocus={focusSelf} />
         ) : (
           <div className="mc-win__placeholder">
             <span>{t('cockpit.noSession')}</span>
@@ -477,32 +511,5 @@ export function Cockpit({ model, kit }) {
         ) : null}
       </div>
     </div>
-  )
-}
-
-/**
- * Registered into WINDOW_SLOT: the same Conversation content the main page draws
- * (variant 'main', the Session's selected View, every plugin contribution to the
- * chat flow, composer, docks and Views), bound to this window's Session.
- */
-const MAIN_CONTENT_OPTIONS = {}
-
-export function ConversationPane({ sessionId, useSession, useConversation, useSessions, renderFactorySlot }) {
-  const session = useSession((v) => v)
-  const activeTargets = useConversation((v) => v.activeTargets?.size ?? 0)
-  const summaryBlank = useSessions((s) => s.byId[sessionId]?.blank)
-  const shellPhase =
-    activeTargets > 0 || (!session.blank && !session.awaitingFirstTurn) || session.running
-      ? 'active'
-      : session.promptAttempted
-        ? 'engaging'
-        : 'blank'
-  const parentPending = session.subagent?.address?.mode === 'continuable' && session.subagent.parentAvailable === undefined
-  const settling = (shellPhase === 'blank' && session.openState === 'loading' && summaryBlank !== true) || parentPending
-  const hero = shellPhase === 'blank' && (session.openState === 'open' || summaryBlank === true)
-  return renderFactorySlot(
-    'conversation.content',
-    { variant: 'main', phase: settling ? 'settling' : hero ? 'hero' : 'active', hero },
-    MAIN_CONTENT_OPTIONS,
   )
 }

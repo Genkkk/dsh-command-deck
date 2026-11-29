@@ -3,7 +3,7 @@ import { dictionaries, NS } from './i18n.js'
 import { runtime } from './runtime.js'
 import { allStores, presenceStore } from './storage.js'
 import { MissionControlPage } from './components/App.jsx'
-import { ConversationPane, WINDOW_SLOT } from './components/Cockpit.jsx'
+import { installEmbedded, isEmbedded } from './embed.js'
 import { PanelGlyph } from './components/icons.jsx'
 
 const PANEL_ID = 'mission-control'
@@ -36,6 +36,13 @@ export function apply(ctx) {
 
   ctx.effect(() => ctx.locale.register(NS, dictionaries), 'mission-control: locale')
 
+  if (isEmbedded()) {
+    // Inside a cockpit window: drive this app instance to the requested Session
+    // and leave presence tracking to the outer page.
+    ctx.effect(() => installEmbedded(ctx), 'mission-control: embedded window')
+    return
+  }
+
   ctx.effect(() => {
     presenceTick()
     const onVisibility = () => presenceTick()
@@ -56,13 +63,11 @@ export function apply(ctx) {
         name: 'main',
         key: PANEL_ID,
         locale: NS,
-        children: { [WINDOW_SLOT]: { kind: 'single', scope: 'session' } },
       },
       MissionControlPage,
     ),
   )
 
-  ctx.slots.inject(WINDOW_SLOT, () => ctx.slots.register({ name: WINDOW_SLOT }, ConversationPane))
 
   ctx.slots.inject('sidebar.panellist', () =>
     ctx.slots.register(
