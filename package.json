@@ -1,6 +1,6 @@
 {
   "name": "dsh-command-deck",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Multi-project command deck for DeepSeek Harness: see what every agent is doing, where you are needed, and talk to several projects at once.",
   "author": "Genkkk",
   "homepage": "https://github.com/Genkkk/dsh-command-deck#readme",

@@ -18,12 +18,12 @@ UI state lives in `localStorage` under `dsh-command-deck:v1:`.
 
 Requires DSH `>=0.2.2-rc.1 <0.3.0`. Ask the agent in Harness:
 
-> Install `github:Genkkk/dsh-command-deck#v0.1.0` with plugin_manager install_bundle
+> Install `github:Genkkk/dsh-command-deck#v0.1.1` with plugin_manager install_bundle
 
 Or from a terminal:
 
 ```bash
-dsh plugin add github:Genkkk/dsh-command-deck#v0.1.0
+dsh plugin add github:Genkkk/dsh-command-deck#v0.1.1
 ```
 
 Drop `#v0.1.0` to track the latest `main`; a local clone (absolute path) works too. Reload the page and a *Command deck* entry appears in the sidebar.

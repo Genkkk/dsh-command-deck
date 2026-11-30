@@ -26,12 +26,12 @@ DeepSeek Harness Web GUI 插件：在一个页面里同时管理多个开发项�
 
 要求 DSH `>=0.2.2-rc.1 <0.3.0`。在 Harness 里对 Agent 说：
 
-> 用 plugin_manager install_bundle 安装 `github:Genkkk/dsh-command-deck#v0.1.0`
+> 用 plugin_manager install_bundle 安装 `github:Genkkk/dsh-command-deck#v0.1.1`
 
 或在终端执行：
 
 ```bash
-dsh plugin add github:Genkkk/dsh-command-deck#v0.1.0
+dsh plugin add github:Genkkk/dsh-command-deck#v0.1.1
 ```
 
 去掉 `#v0.1.0` 则安装 `main` 分支的最新版本；也可以安装本地克隆目录（绝对路径）。安装后刷新页面，侧边栏出现「指挥台」入口。
