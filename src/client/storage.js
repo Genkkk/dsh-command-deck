@@ -1,6 +1,6 @@
 import React from 'react'
 
-const PREFIX = 'dsh-mission-control:v1:'
+const PREFIX = 'dsh-command-deck:v1:'
 
 function read(key, initial) {
   try {

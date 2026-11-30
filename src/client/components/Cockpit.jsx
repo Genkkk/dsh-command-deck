@@ -258,7 +258,7 @@ function CockpitWindow({ project, win, bounds, focused, kit, onClose, setInterac
       const id = await connectWorkspace(project.id)
       if (id) updateWindow(project.id, { sessionId: id, sessionLabel: t('project.newSession') })
     } catch (error) {
-      console.error('[mission-control] connectWorkspace failed', error)
+      console.error('[command-deck] connectWorkspace failed', error)
     }
   }
 

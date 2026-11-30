@@ -1,4 +1,4 @@
-// Host half of dsh-mission-control.
+// Host half of dsh-command-deck.
 // Registers one authenticated route inside Connection's /api fence so cockpit
 // windows can read and switch the Git branch of a session's working directory.
 // Only owner Peers reach exact routes; Host/Origin checks and the browser
@@ -9,8 +9,8 @@ import { isAbsolute } from 'node:path'
 
 export const inject = ['connection']
 
-const GIT_ROUTE = '/api/mission-control.git'
-const ACTIVITY_ROUTE = '/api/mission-control.activity'
+const GIT_ROUTE = '/api/command-deck.git'
+const ACTIVITY_ROUTE = '/api/command-deck.activity'
 const TIMEOUT_MS = 15000
 const MAX_BRANCHES = 200
 
@@ -199,7 +199,7 @@ export function apply(ctx) {
             .then((runs) => json({ ok: true, at: Date.now(), runs }))
             .catch((error) => json({ ok: false, error: 'internal', message: String(error?.message ?? error) }, 500)),
       }),
-    'mission-control: activity route',
+    'command-deck: activity route',
   )
   ctx.effect(
     () =>
@@ -209,6 +209,6 @@ export function apply(ctx) {
         requestBody: 'buffered',
         fetch: (request) => handle(request).catch((error) => json({ ok: false, error: 'internal', message: String(error?.message ?? error) }, 500)),
       }),
-    'mission-control: git route',
+    'command-deck: git route',
   )
 }

@@ -1,4 +1,4 @@
-# Mission control · dsh-mission-control
+# Command deck · dsh-command-deck
 
 [中文](README.md)
 
@@ -12,28 +12,28 @@ A DeepSeek Harness Web GUI plugin for running many projects at once: see what ev
 - **Catch-up recap** — after more than 30 minutes away, a banner counts what changed, marks changed sessions, and offers one-click acknowledgement.
 - **Preview** — every cockpit window can open a preview drawer without leaving the cockpit: *Web* keeps several addresses per project; *Files* browses the session's working directory with Harness's native file tree and shows text and images inline. Documents, PDF and Office files hand off to the native right sidebar.
 
-UI state lives in `localStorage` under `dsh-mission-control:v1:`.
+UI state lives in `localStorage` under `dsh-command-deck:v1:`.
 
 ## Install
 
 Requires DSH `>=0.2.2-rc.1 <0.3.0`. Ask the agent in Harness:
 
-> Install `github:Genkkk/dsh-mission-control#v0.1.0` with plugin_manager install_bundle
+> Install `github:Genkkk/dsh-command-deck#v0.1.0` with plugin_manager install_bundle
 
 Or from a terminal:
 
 ```bash
-dsh plugin add github:Genkkk/dsh-mission-control#v0.1.0
+dsh plugin add github:Genkkk/dsh-command-deck#v0.1.0
 ```
 
-Drop `#v0.1.0` to track the latest `main`; a local clone (absolute path) works too. Reload the page and a *Mission control* entry appears in the sidebar.
+Drop `#v0.1.0` to track the latest `main`; a local clone (absolute path) works too. Reload the page and a *Command deck* entry appears in the sidebar.
 
 ## What the Host side does
 
 The Host half (`index.js`) registers two routes inside Harness's authenticated `/api` fence, reachable by the owner only:
 
-- `POST /api/mission-control.git` — reads the Git status of a session's working directory and runs `git switch` / `git switch -c` to switch or create a branch (only when you do so from a cockpit window).
-- `GET /api/mission-control.activity` — lists running subagents (including external ones) so parent sessions show as running.
+- `POST /api/command-deck.git` — reads the Git status of a session's working directory and runs `git switch` / `git switch -c` to switch or create a branch (only when you do so from a cockpit window).
+- `GET /api/command-deck.activity` — lists running subagents (including external ones) so parent sessions show as running.
 
 Apart from the `git switch` you trigger from a cockpit window (which changes that working directory's checkout), it reads or writes no other files and makes no network requests.
 

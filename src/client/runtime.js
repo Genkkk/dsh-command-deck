@@ -1,9 +1,9 @@
 import React from 'react'
 
 /** Root Client context captured at apply time; UI reads services through it. */
-export const runtime = { ctx: undefined, panelId: 'mission-control' }
+export const runtime = { ctx: undefined, panelId: 'command-deck' }
 
-export const RETAIN_SOURCE = 'missionControl'
+export const RETAIN_SOURCE = 'commandDeck'
 
 export function service(name) {
   const ctx = runtime.ctx
@@ -24,7 +24,7 @@ export function openSession(sessionId) {
   try {
     ui.openSession(target)
   } catch (error) {
-    console.error('[mission-control] openSession failed', error)
+    console.error('[command-deck] openSession failed', error)
   }
 }
 
@@ -42,7 +42,7 @@ export function openPreview(sessionId, resourceAddress) {
       if (resourceAddress) sidebar.openResource(resourceAddress)
       else if (!sidebar.isExpanded()) sidebar.toggleExpanded()
     } catch (error) {
-      console.error('[mission-control] expand right sidebar failed', error)
+      console.error('[command-deck] expand right sidebar failed', error)
     }
   }
   const mounted = sidebar.mounted
@@ -72,7 +72,7 @@ export function startSession(workspaceId) {
   try {
     ui?.startSession(workspaceId)
   } catch (error) {
-    console.error('[mission-control] startSession failed', error)
+    console.error('[command-deck] startSession failed', error)
   }
 }
 
@@ -108,7 +108,7 @@ export function useRetainedSession(sessionId) {
       const target = sessions.subagentAddress?.(sessionId) ?? sessionId
       ref = sessions.retain(target, { source: RETAIN_SOURCE })
     } catch (error) {
-      console.error('[mission-control] retain failed', error)
+      console.error('[command-deck] retain failed', error)
       setReference(undefined)
       return undefined
     }

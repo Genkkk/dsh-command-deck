@@ -1,4 +1,4 @@
-# 指挥台 · dsh-mission-control
+# 指挥台 · dsh-command-deck
 
 [English](README.en.md)
 
@@ -20,18 +20,18 @@ DeepSeek Harness Web GUI 插件：在一个页面里同时管理多个开发项�
 | 回访回顾 | 页面不可见超过 30 分钟后回来，横幅汇总变化，变化会话带标记，可「只看变化」或「全部确认」。 |
 | 预览 | 每个驾驶舱窗口可展开预览侧栏，不离开驾驶舱：「网页」可为项目配置多个地址；「文件」使用 Harness 原生文件树浏览会话工作目录，可直接查看文本与图片。文档/PDF/Office 等可一键交给原生右侧栏打开。 |
 
-视图状态和窗口布局保存在浏览器 `localStorage`（键前缀 `dsh-mission-control:v1:`）。
+视图状态和窗口布局保存在浏览器 `localStorage`（键前缀 `dsh-command-deck:v1:`）。
 
 ## 安装
 
 要求 DSH `>=0.2.2-rc.1 <0.3.0`。在 Harness 里对 Agent 说：
 
-> 用 plugin_manager install_bundle 安装 `github:Genkkk/dsh-mission-control#v0.1.0`
+> 用 plugin_manager install_bundle 安装 `github:Genkkk/dsh-command-deck#v0.1.0`
 
 或在终端执行：
 
 ```bash
-dsh plugin add github:Genkkk/dsh-mission-control#v0.1.0
+dsh plugin add github:Genkkk/dsh-command-deck#v0.1.0
 ```
 
 去掉 `#v0.1.0` 则安装 `main` 分支的最新版本；也可以安装本地克隆目录（绝对路径）。安装后刷新页面，侧边栏出现「指挥台」入口。
@@ -40,8 +40,8 @@ dsh plugin add github:Genkkk/dsh-mission-control#v0.1.0
 
 插件的 Host 部分（`index.js`）在 Harness 已鉴权的 `/api` 下注册两个路由，仅 owner 可访问：
 
-- `POST /api/mission-control.git`：读取会话工作目录的 Git 状态，以及 `git switch` / `git switch -c` 切换或新建分支（只在你于驾驶舱中操作时调用）。
-- `GET /api/mission-control.activity`：汇总正在运行的子 Agent（包括外部 subagent），用于把父会话标记为运行中。
+- `POST /api/command-deck.git`：读取会话工作目录的 Git 状态，以及 `git switch` / `git switch -c` 切换或新建分支（只在你于驾驶舱中操作时调用）。
+- `GET /api/command-deck.activity`：汇总正在运行的子 Agent（包括外部 subagent），用于把父会话标记为运行中。
 
 除了你在驾驶舱里主动切换或新建分支时执行的 `git switch`（会改变该工作目录的检出内容），不读写其他文件，不访问网络。
 

@@ -1,5 +1,5 @@
-# dsh-mission-control: one row mounts the Host half (index.js: authenticated git
+# dsh-command-deck: one row mounts the Host half (index.js: authenticated git
 # and activity routes) and the Web client half (dist/client.js).
 - insert:
-    - id: mission-control
-      name: 'dsh-mission-control'
+    - id: command-deck
+      name: 'dsh-command-deck'

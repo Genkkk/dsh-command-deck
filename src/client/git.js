@@ -1,6 +1,6 @@
-// Browser side of the Host's authenticated /api/mission-control.git route.
+// Browser side of the Host's authenticated /api/command-deck.git route.
 // The path is document-relative so the app keeps working under a mount prefix.
-const ROUTE = 'api/mission-control.git'
+const ROUTE = 'api/command-deck.git'
 
 async function post(body, signal) {
   let response

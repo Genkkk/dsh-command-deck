@@ -1,6 +1,6 @@
 import React from 'react'
 
-export const NS = 'mission-control'
+export const NS = 'command-deck'
 
 const zh = {
   'panel': '指挥台',
@@ -149,8 +149,8 @@ const zh = {
 }
 
 const en = {
-  'panel': 'Mission control',
-  'title': 'Mission control',
+  'panel': 'Command deck',
+  'title': 'Command deck',
   'view.board': 'Board',
   'view.cockpit': 'Cockpit',
   'search.placeholder': 'Search projects or sessions',

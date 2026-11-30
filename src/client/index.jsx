@@ -2,11 +2,11 @@ import React from 'react'
 import { dictionaries, NS } from './i18n.js'
 import { runtime } from './runtime.js'
 import { allStores, presenceStore, uiStore } from './storage.js'
-import { MissionControlPage } from './components/App.jsx'
+import { CommandDeckPage } from './components/App.jsx'
 import { installEmbedded, isEmbedded } from './embed.js'
 import { PanelGlyph } from './components/icons.jsx'
 
-const PANEL_ID = 'mission-control'
+const PANEL_ID = 'command-deck'
 const AWAY_MS = 30 * 60 * 1000
 const TICK_MS = 60 * 1000
 
@@ -32,14 +32,14 @@ export function apply(ctx) {
   runtime.ctx = ctx
   ctx.effect(() => () => {
     if (runtime.ctx === ctx) runtime.ctx = undefined
-  }, 'mission-control: runtime')
+  }, 'command-deck: runtime')
 
-  ctx.effect(() => ctx.locale.register(NS, dictionaries), 'mission-control: locale')
+  ctx.effect(() => ctx.locale.register(NS, dictionaries), 'command-deck: locale')
 
   if (isEmbedded()) {
     // Inside a cockpit window: drive this app instance to the requested Session
     // and leave presence tracking to the outer page.
-    ctx.effect(() => installEmbedded(ctx), 'mission-control: embedded window')
+    ctx.effect(() => installEmbedded(ctx), 'command-deck: embedded window')
     return
   }
 
@@ -58,7 +58,7 @@ export function apply(ctx) {
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('storage', onStorage)
     }
-  }, 'mission-control: presence')
+  }, 'command-deck: presence')
 
   ctx.slots.inject('main', () =>
     ctx.slots.register(
@@ -67,7 +67,7 @@ export function apply(ctx) {
         key: PANEL_ID,
         locale: NS,
       },
-      MissionControlPage,
+      CommandDeckPage,
     ),
   )
 

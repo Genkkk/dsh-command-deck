@@ -2,7 +2,7 @@
 // Claude Code, and local children started elsewhere), read from the Host route.
 import React from 'react'
 
-const ROUTE = 'api/mission-control.activity'
+const ROUTE = 'api/command-deck.activity'
 const POLL_MS = 4000
 const EMPTY = Object.freeze({ runs: [], runningIds: new Set(), descendants: new Map() })
 

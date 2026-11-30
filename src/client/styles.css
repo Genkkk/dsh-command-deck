@@ -1,4 +1,4 @@
-/* dsh-mission-control — every color is a host theme token; literals only for shadows' alpha. */
+/* dsh-command-deck — every color is a host theme token; literals only for shadows' alpha. */
 .mc-app {
   --mc-needs: var(--dsw-alias-state-warn-primary);
   --mc-running: var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary));

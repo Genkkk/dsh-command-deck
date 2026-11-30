@@ -81,7 +81,7 @@ function Toolbar({ view, setView, query, setQuery, filter, setFilter }) {
   )
 }
 
-export function MissionControlPage(props) {
+export function CommandDeckPage(props) {
   const t = useTranslator(props.t)
   const ui = usePersisted(uiStore)
   const recap = usePersisted(presenceStore, (p) => p.recap)

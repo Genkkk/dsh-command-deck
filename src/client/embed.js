@@ -3,7 +3,7 @@
 // it by updating that hash; the inner instance (this same plugin) opens it.
 const HASH_KEY = 'mc-embed'
 /** Posted by an embedded page once its conversation is on screen. */
-export const EMBED_READY = 'dsh-mission-control:embed-ready'
+export const EMBED_READY = 'dsh-command-deck:embed-ready'
 
 export function embedHash(sessionId) {
   return `#${HASH_KEY}=${encodeURIComponent(sessionId ?? '')}`
@@ -56,7 +56,7 @@ export function installEmbedded(ctx) {
       ui?.openSession(target)
       get(ctx, 'layout')?.selectPanel(null)
     } catch (error) {
-      console.error('[mission-control] embedded open failed', error)
+      console.error('[command-deck] embedded open failed', error)
     }
     announceWhenShown(sessionId)
   }
@@ -83,7 +83,7 @@ export function installEmbedded(ctx) {
   if (window.innerWidth >= 1024) {
     try { layout?.toggleSidebar() } catch { /* layout not ready */ }
   }
-  document.documentElement.setAttribute('data-mission-control-embed', '')
+  document.documentElement.setAttribute('data-command-deck-embed', '')
 
   open(hashSession())
   const onHash = () => {
@@ -95,6 +95,6 @@ export function installEmbedded(ctx) {
     disposed = true
     timers.forEach((id) => window.clearTimeout(id))
     window.removeEventListener('hashchange', onHash)
-    document.documentElement.removeAttribute('data-mission-control-embed')
+    document.documentElement.removeAttribute('data-command-deck-embed')
   }
 }
